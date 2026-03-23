@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise HCM Platform Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oracle+Sans:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── RESET & BASE ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 16px;
+      color: #32363a;
+      background: #fff;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    a { text-decoration: none; color: inherit; }
+    ul { list-style: none; }
+    button { cursor: pointer; font-family: inherit; }
+
+    /* ─── GLOBAL PLATFORM SWITCHER ──────────────────────────── */
+    #global-platform-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 9999;
+      background: #1a1a1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 16px;
+      font-size: 12px;
+      color: #aaa;
+    }
+    #global-platform-bar span { font-weight: 500; margin-right: 4px; }
+    .gps-btn {
+      display: flex; align-items: center; gap: 6px;
+      padding: 4px 14px;
+      border-radius: 20px;
+      border: 1.5px solid #444;
+      background: none;
+      color: #ccc;
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .gps-btn:hover { border-color: #aaa; color: #fff; }
+    .gps-btn.active { border-color: #fff; background: #333; color: #fff; }
+    .gps-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .platform-wrap { display: none; padding-top: 34px; }
+    .platform-wrap.active { display: block; }
+
+    /* ════════════════════════════════════════════════════════════
+       SAP SUCCESSFACTORS STYLES
+    ════════════════════════════════════════════════════════════ */
+    :root {
+      --sap-blue: #0070f2;
+      --sap-blue-dark: #0040b0;
+      --sap-blue-light: #e8f3ff;
+      --sap-text: #32363a;
+      --sap-text-secondary: #6a7678;
+      --sap-border: #d9d9d9;
+      --sap-bg-light: #f5f6f7;
+      --sap-bg-section: #fafafa;
+      --sap-header-height: 48px;
+      --sap-purple: #7733cc;
+      --sap-green: #107e3e;
+      --sap-orange: #e9730c;
+    }
+    .sap-header {
+      position: sticky; top: 34px; z-index: 1000;
+      background: #fff; border-bottom: 1px solid var(--sap-border);
+      height: var(--sap-header-height);
+      display: flex; align-items: center; padding: 0 24px;
+      justify-content: space-between; transition: box-shadow 0.2s;
+    }
+    .sap-logo-box {
+      background: #0070f2; color: #fff; font-size: 18px; font-weight: 700;
+      letter-spacing: -0.5px; padding: 4px 8px; border-radius: 2px;
+      line-height: 1; display: inline-block;
+    }
+    .header-hamburger {
+      background: none; border: none; padding: 8px;
+      display: flex; flex-direction: column; gap: 5px; cursor: pointer; z-index: 1100;
+    }
+    .header-hamburger span {
+      display: block; width: 22px; height: 2px; background: #32363a;
+      border-radius: 1px; transition: transform 0.3s, opacity 0.3s;
+    }
+    .header-hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .header-hamburger.open span:nth-child(2) { opacity: 0; }
+    .header-hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .nav-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+      z-index: 1050; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .nav-overlay.open { opacity: 1; pointer-events: all; }
+    .side-nav {
+      position: fixed; top: 0; right: -320px; width: 300px; height: 100%;
+      background: #fff; z-index: 1100; box-shadow: -4px 0 24px rgba(0,0,0,0.12);
+      transition: right 0.3s cubic-bezier(.4,0,.2,1);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .side-nav.open { right: 0; }
+    .side-nav-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid var(--sap-border);
+      position: sticky; top: 0; background: #fff; z-index: 1;
+    }
+    .side-nav-title { font-size: 15px; font-weight: 700; color: var(--sap-text); }
+    .side-nav-close {
+      background: none; border: none; font-size: 22px; color: #888;
+      cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 4px;
+    }
+    .side-nav-close:hover { background: var(--sap-bg-light); color: var(--sap-text); }
+    .side-nav-links { display: flex; flex-direction: column; padding: 12px 0; flex: 1; }
+    .side-nav-link {
+      display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+      font-size: 14px; color: var(--sap-text); cursor: pointer;
+      border: none; background: none; text-align: left; font-family: inherit;
+      transition: background 0.15s, color 0.15s; border-left: 3px solid transparent;
+    }
+    .side-nav-link:hover { background: var(--sap-blue-light); color: var(--sap-blue); border-left-color: var(--sap-blue); }
+    .side-nav-link .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+    .side-nav-link .nav-label { font-weight: 500; }
+    .side-nav-divider { border: none; border-top: 1px solid var(--sap-border); margin: 8px 20px; }
+    .hero { text-align: center; padding: 56px 24px 0; background: #fff; max-width: 900px; margin: 0 auto; }
+    .hero-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--sap-blue); margin-bottom: 14px; }
+    .hero-title { font-size: 40px; font-weight: 700; color: var(--sap-text); line-height: 1.2; margin-bottom: 16px; letter-spacing: -0.5px; }
+    .hero-subtitle { font-size: 16px; color: var(--sap-text-secondary); max-width: 520px; margin: 0 auto 28px; line-height: 1.6; }
+    .hero-cta { display: flex; gap: 12px; justify-content: center; margin-bottom: 36px; }
+    .btn-primary { background: var(--sap-blue); color: #fff; border: 2px solid var(--sap-blue); border-radius: 4px; padding: 10px 24px; font-size: 15px; font-weight: 500; font-family: inherit; transition: background 0.2s, border-color 0.2s; }
+    .btn-primary:hover { background: var(--sap-blue-dark); border-color: var(--sap-blue-dark); }
+    .btn-outline { background: #fff; color: var(--sap-blue); border: 2px solid var(--sap-blue); border-radius: 4px; padding: 10px 24px; font-size: 15px; font-weight: 500; font-family: inherit; transition: background 0.2s; }
+    .btn-outline:hover { background: var(--sap-blue-light); }
+    .hero-switcher { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 44px; }
+    .hero-switcher-label { width: 100%; font-size: 12px; color: var(--sap-text-secondary); font-weight: 500; margin-bottom: 4px; }
+    .hsw-card { display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 8px; border: 1.5px solid var(--sap-border); background: #fff; cursor: pointer; font-family: inherit; transition: border-color 0.2s, box-shadow 0.2s; font-size: 13px; font-weight: 600; color: var(--sap-text); }
+    .hsw-card:hover { border-color: var(--sap-blue); box-shadow: 0 2px 10px rgba(0,112,242,0.10); }
+    .hsw-card.active { border-color: var(--sap-blue); background: var(--sap-blue-light); color: var(--sap-blue); }
+    .hsw-logo { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .hsw-sub { font-size: 11px; color: #888; font-weight: 400; margin-top: 1px; }
+    .hsw-body { display: flex; flex-direction: column; align-items: flex-start; }
+    .hero-visual-wrap { max-width: 860px; margin: 0 auto; position: relative; overflow: visible; }
+    .hero-visual { position: relative; border-radius: 16px 16px 0 0; overflow: hidden; min-height: 360px; display: flex; align-items: flex-end; justify-content: center; }
+    .hero-img-placeholder { width: 100%; height: 360px; background: linear-gradient(160deg, #dceeff 0%, #c8e0ff 40%, #e4d5ff 100%); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    .hero-person-silhouette { width: 220px; height: 300px; background: linear-gradient(180deg, #b0c8f0 0%, #9ab4e8 100%); border-radius: 110px 110px 0 0; position: absolute; bottom: 0; left: 50%; transform: translateX(-60%); opacity: 0.7; }
+    .hero-widget { position: absolute; background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.12); padding: 14px 16px; font-size: 13px; }
+    .widget-goal { left: 24px; bottom: 80px; width: 170px; }
+    .widget-goal-title { font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+    .donut-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .donut { width: 56px; height: 56px; border-radius: 50%; background: conic-gradient(#107e3e 0% 61%, #0070f2 61% 84%, #e9730c 84% 100%); position: relative; flex-shrink: 0; }
+    .donut::after { content: ''; position: absolute; inset: 14px; background: #fff; border-radius: 50%; }
+    .donut-legend { display: flex; flex-direction: column; gap: 3px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #555; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .widget-ai { bottom: 20px; left: 50%; transform: translateX(-50%); width: 320px; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1.5px solid #e0e0ff; }
+    .ai-input-text { flex: 1; font-size: 13px; color: #555; }
+    .ai-send { background: var(--sap-blue); border: none; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .ai-send svg { width: 16px; height: 16px; fill: #fff; }
+    .widget-compensation { right: 24px; top: 60px; width: 200px; }
+    .widget-comp-badge { display: inline-block; background: var(--sap-blue-light); color: var(--sap-blue); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-bottom: 6px; }
+    .widget-comp-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    .widget-comp-text { font-size: 12px; color: #666; margin-bottom: 8px; line-height: 1.4; }
+    .widget-bar { height: 5px; border-radius: 3px; background: #e0e0e0; margin: 3px 0; }
+    .widget-bar-fill { height: 100%; border-radius: 3px; background: var(--sap-blue); }
+    .widget-prompt { right: 24px; top: -20px; width: 210px; background: #f5f0ff; border: 1.5px dashed var(--sap-purple); font-size: 12.5px; color: #333; border-radius: 10px; }
+    .sparkle { position: absolute; left: 12px; bottom: 130px; font-size: 22px; }
+    .page-section { max-width: 1100px; margin: 0 auto; padding: 60px 24px; }
+    .section-label { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--sap-blue); margin-bottom: 12px; }
+    .section-title { font-size: 30px; font-weight: 700; color: var(--sap-text); margin-bottom: 12px; line-height: 1.3; }
+    .section-desc { font-size: 16px; color: var(--sap-text-secondary); max-width: 580px; line-height: 1.6; margin-bottom: 40px; }
+    .section-divider { border: none; border-top: 1px solid var(--sap-border); }
+    .dashboard-section { background: var(--sap-bg-light); }
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .metric-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; padding: 20px; }
+    .metric-label { font-size: 13px; color: var(--sap-text-secondary); margin-bottom: 8px; }
+    .metric-value { font-size: 32px; font-weight: 700; color: var(--sap-text); margin-bottom: 4px; }
+    .metric-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-top: 4px; }
+    .badge-green { background: #e6f5ec; color: var(--sap-green); }
+    .badge-blue { background: var(--sap-blue-light); color: var(--sap-blue); }
+    .badge-orange { background: #fff3e6; color: var(--sap-orange); }
+    .insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .insight-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; padding: 18px; }
+    .insight-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px; }
+    .insight-name { font-size: 13px; font-weight: 600; color: var(--sap-text); }
+    .insight-bar-wrap { margin-top: 8px; background: #eee; border-radius: 4px; height: 6px; }
+    .insight-bar { height: 100%; border-radius: 4px; }
+    .modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .module-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 10px; padding: 24px; transition: box-shadow 0.2s, transform 0.2s; cursor: pointer; }
+    .module-card:hover { box-shadow: 0 4px 24px rgba(0,112,242,0.10); transform: translateY(-2px); }
+    .module-icon-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .module-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .module-card-title { font-size: 16px; font-weight: 600; color: var(--sap-text); }
+    .module-card-desc { font-size: 13.5px; color: var(--sap-text-secondary); margin-bottom: 16px; line-height: 1.5; }
+    .module-features { display: flex; flex-direction: column; gap: 6px; }
+    .module-feature-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sap-text-secondary); }
+    .feature-check { width: 16px; height: 16px; border-radius: 50%; background: var(--sap-blue-light); color: var(--sap-blue); display: flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; font-weight: 700; }
+    .pipeline-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .pipeline-stage { flex: 1; min-width: 80px; background: var(--sap-bg-light); border: 1px solid var(--sap-border); border-radius: 6px; padding: 10px 12px; text-align: center; }
+    .pipeline-stage-name { font-size: 11px; font-weight: 600; color: #555; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .pipeline-count { font-size: 22px; font-weight: 700; color: var(--sap-text); }
+    .analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+    .report-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; padding: 18px; }
+    .report-title { font-size: 14px; font-weight: 600; color: var(--sap-text); margin-bottom: 4px; }
+    .report-desc { font-size: 12px; color: #888; margin-bottom: 12px; }
+    .report-chart { display: flex; align-items: flex-end; gap: 6px; height: 60px; }
+    .bar-col { flex: 1; border-radius: 3px 3px 0 0; }
+    .notif-list { display: flex; flex-direction: column; gap: 12px; }
+    .notif-item { display: flex; align-items: flex-start; gap: 12px; background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; padding: 14px 16px; }
+    .notif-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+    .notif-text { font-size: 14px; color: var(--sap-text); }
+    .notif-time { font-size: 12px; color: #aaa; margin-top: 2px; }
+    .emp-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; background: #fff; border: 1px solid var(--sap-border); border-radius: 10px; padding: 24px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-label { font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-input { border: 1px solid var(--sap-border); border-radius: 4px; padding: 9px 12px; font-size: 14px; color: var(--sap-text); font-family: inherit; background: var(--sap-bg-section); }
+    .form-input:focus { outline: 2px solid var(--sap-blue); outline-offset: -1px; }
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .setting-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; padding: 20px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s; }
+    .setting-card:hover { box-shadow: 0 4px 20px rgba(0,112,242,0.12); transform: translateY(-2px); }
+    .cfg-toggle { position:relative; display:inline-block; width:42px; height:24px; flex-shrink:0; }
+    .cfg-toggle input { opacity:0; width:0; height:0; }
+    .cfg-slider { position:absolute; inset:0; background:#ccc; border-radius:24px; cursor:pointer; transition:0.3s; }
+    .cfg-slider:before { content:''; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:0.3s; }
+    .cfg-toggle input:checked + .cfg-slider { background:var(--sap-blue); }
+    .cfg-toggle input:checked + .cfg-slider:before { transform:translateX(18px); }
+    .cfg-row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--sap-border); gap:12px; }
+    .cfg-row:last-child { border-bottom:none; }
+    .cfg-label { font-size:13px; font-weight:600; color:var(--sap-text); }
+    .cfg-sublabel { font-size:11px; color:#888; margin-top:2px; }
+    .cfg-select { font-size:13px; padding:6px 10px; border:1px solid var(--sap-border); border-radius:6px; color:var(--sap-text); background:#fff; cursor:pointer; }
+    .cfg-input { font-size:13px; padding:6px 10px; border:1px solid var(--sap-border); border-radius:6px; color:var(--sap-text); width:160px; }
+    .cfg-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+    .cfg-btn { padding:8px 16px; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; }
+    .cfg-btn-primary { background:var(--sap-blue); color:#fff; }
+    .cfg-btn-primary:hover { background:#005ed4; }
+    .cfg-btn-danger { background:#fdecea; color:#c0392b; }
+    .cfg-btn-danger:hover { background:#f8c6c2; }
+    .cfg-btn-ghost { background:var(--sap-bg-light); color:var(--sap-text); border:1px solid var(--sap-border); }
+    .cfg-btn-ghost:hover { background:#e8e8e8; }
+    .cfg-save-bar { background:#f0f6ff; border:1px solid #c7dffb; border-radius:8px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; margin-top:20px; }
+    .cfg-save-bar-msg { font-size:13px; color:#0070f2; font-weight:500; }
+    .cfg-cycle-card { background:var(--sap-bg-light); border:1px solid var(--sap-border); border-radius:8px; padding:14px 16px; margin-bottom:10px; }
+    .cfg-cycle-title { font-size:14px; font-weight:700; color:var(--sap-text); margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .cfg-cycle-meta { font-size:12px; color:#888; display:flex; gap:16px; flex-wrap:wrap; }
+    .setting-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .setting-name { font-size: 14px; font-weight: 600; color: var(--sap-text); }
+    .setting-desc { font-size: 12px; color: #888; margin-top: 2px; }
+    .tabs-row { display: flex; gap: 0; border-bottom: 2px solid var(--sap-border); margin-bottom: 28px; }
+    .tab-btn { background: none; border: none; border-bottom: 3px solid transparent; padding: 10px 20px; font-size: 14px; font-weight: 500; color: #777; cursor: pointer; margin-bottom: -2px; font-family: inherit; transition: color 0.2s; }
+    .tab-btn:hover { color: var(--sap-blue); }
+    .tab-btn.active { color: var(--sap-blue); border-bottom: 3px solid var(--sap-blue); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .course-card { background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; overflow: hidden; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s; }
+    .course-card:hover { box-shadow: 0 4px 24px rgba(0,112,242,0.12); transform: translateY(-2px); }
+    .course-thumb { height: 100px; display: flex; align-items: center; justify-content: center; font-size: 32px; }
+    .course-body { padding: 14px; }
+    .course-title { font-size: 14px; font-weight: 600; color: var(--sap-text); margin-bottom: 4px; }
+    .course-status { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .progress-bar { height: 6px; background: #e0e0e0; border-radius: 3px; }
+    .progress-fill { height: 100%; border-radius: 3px; background: var(--sap-green); }
+    .perf-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid var(--sap-border); }
+    .perf-table th { background: var(--sap-bg-light); text-align: left; padding: 12px 16px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #555; border-bottom: 1px solid var(--sap-border); }
+    .perf-table td { padding: 12px 16px; font-size: 14px; color: var(--sap-text); border-bottom: 1px solid #f0f0f0; }
+    .perf-table tr:last-child td { border-bottom: none; }
+    .rating-stars { color: #f0a500; font-size: 13px; }
+    .status-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .tm-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 2000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s; padding: 16px; }
+    .tm-modal-overlay.open { opacity: 1; pointer-events: all; }
+    .tm-modal { background: #fff; border-radius: 14px; width: 100%; max-width: 740px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.22); transform: translateY(24px); transition: transform 0.25s; }
+    .tm-modal-overlay.open .tm-modal { transform: translateY(0); }
+    .tm-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 16px; border-bottom: 1px solid var(--sap-border); position: sticky; top: 0; background: #fff; z-index: 1; border-radius: 14px 14px 0 0; }
+    .tm-modal-title-row { display: flex; align-items: center; gap: 12px; }
+    .tm-modal-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .tm-modal-title { font-size: 18px; font-weight: 700; color: var(--sap-text); }
+    .tm-modal-subtitle { font-size: 13px; color: var(--sap-text-secondary); margin-top: 1px; }
+    .tm-modal-close { background: none; border: none; font-size: 22px; color: #aaa; cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1; }
+    .tm-modal-close:hover { background: var(--sap-bg-light); color: var(--sap-text); }
+    .tm-modal-body { padding: 24px; }
+    .tm-section-head { font-size: 12px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 10px; }
+    .tm-section-head:first-child { margin-top: 0; }
+    .tm-stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 4px; }
+    .tm-stat { background: var(--sap-bg-light); border: 1px solid var(--sap-border); border-radius: 8px; padding: 14px 16px; }
+    .tm-stat-val { font-size: 26px; font-weight: 700; color: var(--sap-text); }
+    .tm-stat-lbl { font-size: 12px; color: #888; margin-top: 2px; }
+    .tm-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--sap-border); border-radius: 8px; overflow: hidden; }
+    .tm-table th { background: var(--sap-bg-light); text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; border-bottom: 1px solid var(--sap-border); }
+    .tm-table td { padding: 10px 14px; font-size: 13px; color: var(--sap-text); border-bottom: 1px solid #f0f0f0; }
+    .tm-table tr:last-child td { border-bottom: none; }
+    .tm-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .tm-progress-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .tm-progress-label { font-size: 13px; width: 160px; color: var(--sap-text); flex-shrink: 0; }
+    .tm-progress-bar { flex: 1; height: 8px; background: #e0e0e0; border-radius: 4px; }
+    .tm-progress-fill { height: 100%; border-radius: 4px; }
+    .tm-progress-pct { font-size: 12px; color: #888; width: 36px; text-align: right; flex-shrink: 0; }
+    .tm-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .tm-mini-card { background: var(--sap-bg-light); border: 1px solid var(--sap-border); border-radius: 8px; padding: 14px; }
+    .tm-mini-card-title { font-size: 13px; font-weight: 600; color: var(--sap-text); margin-bottom: 4px; }
+    .tm-mini-card-desc { font-size: 12px; color: #888; line-height: 1.5; }
+    .sap-footer { background: var(--sap-text); color: #ccc; padding: 40px 24px 28px; text-align: center; }
+    .footer-tagline { font-size: 14px; margin-bottom: 6px; color: #aaa; }
+    .footer-disclaimer { font-size: 12px; color: #666; margin-top: 12px; line-height: 1.7; }
+    @media (max-width: 768px) {
+      .hero-title { font-size: 28px; }
+      .emp-form-grid { grid-template-columns: 1fr; }
+      .widget-ai { width: calc(100% - 48px); }
+      .widget-prompt, .widget-compensation { display: none; }
+    }
+
+    /* ════════════════════════════════════════════════════════════
+       ORACLE HCM CLOUD STYLES
+    ════════════════════════════════════════════════════════════ */
+    :root {
+      --oci-red: #c74634;
+      --oci-red-dark: #9e2a1c;
+      --oci-red-light: #fef0ee;
+      --oci-nav: #1f1f1f;
+      --oci-text: #1a1a1a;
+      --oci-text-sec: #5c5c5c;
+      --oci-border: #dde1e7;
+      --oci-bg: #f6f7f9;
+      --oci-bg-sec: #fafbfc;
+      --oci-green: #1e7e34;
+      --oci-green-light: #e8f5ec;
+      --oci-orange: #e85d04;
+      --oci-orange-light: #fff3ea;
+      --oci-blue: #0066cc;
+      --oci-blue-light: #e5f0fb;
+      --oci-purple: #3b1f6b;
+    }
+
+    /* Oracle Top Header */
+    .oci-header {
+      position: sticky; top: 34px; z-index: 1000;
+      background: #fff;
+      border-bottom: 1px solid var(--oci-border);
+      height: 56px;
+      display: flex; align-items: center;
+      padding: 0 20px;
+      gap: 16px;
+    }
+    .oci-hamburger {
+      background: none; border: none; padding: 6px;
+      display: flex; flex-direction: column; gap: 4px; cursor: pointer; z-index: 1100; flex-shrink: 0;
+    }
+    .oci-hamburger span {
+      display: block; width: 20px; height: 2px; background: #3d3d3d;
+      border-radius: 1px; transition: transform 0.3s, opacity 0.3s;
+    }
+    .oci-hamburger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .oci-hamburger.open span:nth-child(2) { opacity: 0; }
+    .oci-hamburger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+    .oci-logo {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 22px; font-weight: 700;
+      color: var(--oci-red);
+      letter-spacing: 1px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .oci-search-wrap {
+      flex: 1; max-width: 400px;
+      position: relative;
+    }
+    .oci-search-wrap input {
+      width: 100%; padding: 8px 12px 8px 36px;
+      border: 1px solid var(--oci-border); border-radius: 4px;
+      font-size: 14px; font-family: inherit;
+      color: var(--oci-text); background: #fff;
+      outline: none;
+    }
+    .oci-search-wrap input:focus { border-color: var(--oci-red); }
+    .oci-search-icon {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 14px; color: #888;
+    }
+    .oci-header-actions {
+      display: flex; align-items: center; gap: 4px; margin-left: auto;
+    }
+    .oci-icon-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 8px; border-radius: 4px;
+      font-size: 16px; color: #3d3d3d;
+      transition: background 0.15s;
+    }
+    .oci-icon-btn:hover { background: #f0f0f0; }
+
+    /* Oracle Secondary Nav */
+    .oci-secondary-nav {
+      position: sticky; top: 90px; z-index: 999;
+      background: var(--oci-nav);
+      height: 44px;
+      display: flex; align-items: stretch;
+      padding: 0 20px;
+      overflow-x: auto;
+    }
+    .oci-secondary-nav::-webkit-scrollbar { display: none; }
+    .oci-nav-item {
+      display: flex; align-items: center; gap: 4px;
+      padding: 0 16px;
+      font-size: 13px; font-weight: 500;
+      color: #e0e0e0;
+      cursor: pointer; white-space: nowrap;
+      background: none; border: none; font-family: inherit;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      text-decoration: none;
+    }
+    .oci-nav-item:hover { color: #fff; }
+    .oci-nav-item.active { color: #fff; border-bottom-color: var(--oci-red); }
+    .oci-nav-arrow { font-size: 10px; opacity: 0.7; }
+
+    /* Oracle Side Drawer Nav */
+    .oci-nav-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      z-index: 1050; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .oci-nav-overlay.open { opacity: 1; pointer-events: all; }
+    .oci-side-nav {
+      position: fixed; top: 0; left: -300px; width: 280px; height: 100%;
+      background: #fff; z-index: 1100;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+      transition: left 0.3s cubic-bezier(.4,0,.2,1);
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .oci-side-nav.open { left: 0; }
+    .oci-side-nav-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--oci-border);
+      position: sticky; top: 0; background: #fff; z-index: 1;
+    }
+    .oci-side-nav-logo { font-size: 18px; font-weight: 700; color: var(--oci-red); letter-spacing: 1px; }
+    .oci-side-nav-close {
+      background: none; border: none; font-size: 20px; color: #888;
+      cursor: pointer; padding: 2px 6px; border-radius: 4px;
+    }
+    .oci-side-nav-close:hover { background: #f0f0f0; color: var(--oci-text); }
+    .oci-side-nav-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: #999; padding: 12px 20px 4px;
+    }
+    .oci-side-nav-links { display: flex; flex-direction: column; padding: 8px 0; flex: 1; }
+    .oci-side-nav-link {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 20px; font-size: 14px;
+      color: var(--oci-text); cursor: pointer;
+      border: none; background: none; text-align: left;
+      font-family: inherit;
+      transition: background 0.15s, color 0.15s;
+      border-left: 3px solid transparent;
+    }
+    .oci-side-nav-link:hover { background: var(--oci-red-light); color: var(--oci-red); border-left-color: var(--oci-red); }
+    .oci-side-nav-link .oci-nav-icon { font-size: 17px; width: 22px; text-align: center; }
+    .oci-side-nav-link .oci-nav-label { font-weight: 500; }
+    .oci-side-divider { border: none; border-top: 1px solid var(--oci-border); margin: 6px 20px; }
+
+    /* Oracle Breadcrumb */
+    .oci-breadcrumb {
+      background: #f0f2f5; padding: 10px 24px;
+      font-size: 13px; color: #555;
+      display: flex; align-items: center; gap: 6px;
+      border-bottom: 1px solid var(--oci-border);
+    }
+    .oci-breadcrumb a { color: var(--oci-blue); text-decoration: none; }
+    .oci-breadcrumb a:hover { text-decoration: underline; }
+    .oci-breadcrumb-sep { color: #aaa; font-size: 11px; }
+
+    /* Oracle Hero Section */
+    .oci-hero {
+      background: #fff;
+      padding: 48px 40px;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+      align-items: center;
+    }
+    .oci-hero-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--oci-red); margin-bottom: 16px;
+    }
+    .oci-hero-title {
+      font-size: 38px; font-weight: 700;
+      color: var(--oci-text); line-height: 1.15;
+      margin-bottom: 0; letter-spacing: -0.3px;
+    }
+    .oci-hero-accent {
+      display: block; width: 48px; height: 3px;
+      background: var(--oci-red); margin: 16px 0 20px; border-radius: 2px;
+    }
+    .oci-hero-desc {
+      font-size: 15px; color: var(--oci-text-sec);
+      line-height: 1.7; margin-bottom: 28px; max-width: 480px;
+    }
+    .oci-hero-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+    .oci-btn-primary {
+      background: #1a1a1a; color: #fff;
+      border: 2px solid #1a1a1a; border-radius: 3px;
+      padding: 10px 22px; font-size: 14px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .oci-btn-primary:hover { background: #333; }
+    .oci-btn-outline {
+      background: #fff; color: #1a1a1a;
+      border: 2px solid #1a1a1a; border-radius: 3px;
+      padding: 10px 22px; font-size: 14px; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .oci-btn-outline:hover { background: #f5f5f5; }
+    .oci-btn-ghost {
+      background: transparent; color: var(--oci-blue);
+      border: 2px solid var(--oci-border); border-radius: 3px;
+      padding: 10px 22px; font-size: 14px; font-weight: 500;
+      font-family: inherit; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .oci-btn-ghost:hover { background: var(--oci-blue-light); }
+
+    /* Oracle Hero Visual Card */
+    .oci-hero-visual {
+      background: linear-gradient(135deg, #3b1f6b 0%, #5a2d8a 40%, #4a1f7a 70%, #2d1050 100%);
+      border-radius: 8px; overflow: hidden;
+      min-height: 280px; position: relative;
+      padding: 24px;
+      display: flex; flex-direction: column;
+      box-shadow: 0 8px 40px rgba(59,31,107,0.25);
+    }
+    .oci-hero-visual-logo {
+      font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.85);
+      letter-spacing: 2px; margin-bottom: 20px;
+    }
+    .oci-hero-visual-title {
+      font-size: 24px; font-weight: 700; color: #fff;
+      line-height: 1.3; margin-bottom: 16px; max-width: 240px;
+    }
+    .oci-ai-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(255,255,255,0.15); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 3px 10px;
+      border-radius: 20px; border: 1px solid rgba(255,255,255,0.25);
+      margin-bottom: 20px; width: fit-content;
+    }
+    .oci-hero-visual-person {
+      position: absolute; right: 16px; bottom: 0;
+      width: 100px; height: 140px;
+      background: linear-gradient(180deg, #7b5ea7 0%, #5a3d8a 100%);
+      border-radius: 50px 50px 0 0;
+      opacity: 0.8;
+    }
+    .oci-play-btn {
+      position: absolute; bottom: 20px; left: 24px;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      border: 2px solid rgba(255,255,255,0.6);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 16px; color: #fff;
+      transition: background 0.2s;
+    }
+    .oci-play-btn:hover { background: rgba(255,255,255,0.3); }
+    .oci-video-caption {
+      position: absolute; bottom: -40px; left: 0; right: 0;
+      font-size: 12px; color: var(--oci-blue); line-height: 1.4;
+      padding: 10px 0;
+    }
+    .oci-hero-visual-wrap { position: relative; padding-bottom: 48px; }
+
+    /* Oracle Page Sections */
+    .oci-section { padding: 60px 24px; }
+    .oci-section-inner { max-width: 1100px; margin: 0 auto; }
+    .oci-section-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--oci-red); margin-bottom: 10px;
+    }
+    .oci-section-title {
+      font-size: 28px; font-weight: 700; color: var(--oci-text);
+      margin-bottom: 8px; line-height: 1.3;
+    }
+    .oci-section-accent {
+      display: block; width: 40px; height: 3px;
+      background: var(--oci-red); margin: 12px 0 16px; border-radius: 2px;
+    }
+    .oci-section-desc {
+      font-size: 15px; color: var(--oci-text-sec);
+      max-width: 580px; line-height: 1.7; margin-bottom: 36px;
+    }
+    .oci-divider { border: none; border-top: 1px solid var(--oci-border); }
+
+    /* Oracle Value Prop */
+    .oci-value-section { background: #f6f7f9; }
+    .oci-value-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; }
+    .oci-value-card {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; padding: 24px;
+      border-top: 3px solid var(--oci-red);
+      transition: box-shadow 0.2s;
+    }
+    .oci-value-card:hover { box-shadow: 0 4px 20px rgba(199,70,52,0.10); }
+    .oci-value-icon { font-size: 26px; margin-bottom: 12px; }
+    .oci-value-title { font-size: 15px; font-weight: 700; color: var(--oci-text); margin-bottom: 6px; }
+    .oci-value-desc { font-size: 13px; color: var(--oci-text-sec); line-height: 1.6; }
+
+    /* Oracle Key Highlights */
+    .oci-highlights-list { display: flex; flex-direction: column; gap: 12px; }
+    .oci-highlight-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 16px 20px;
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; border-left: 4px solid var(--oci-red);
+    }
+    .oci-highlight-check {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--oci-red); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px;
+    }
+    .oci-highlight-text { font-size: 14px; font-weight: 500; color: var(--oci-text); }
+
+    /* Oracle Dashboard */
+    .oci-dash-bg { background: #f6f7f9; }
+    .oci-metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .oci-metric-card {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; padding: 20px;
+      border-top: 3px solid var(--oci-red);
+    }
+    .oci-metric-label { font-size: 12px; color: var(--oci-text-sec); margin-bottom: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.3px; }
+    .oci-metric-value { font-size: 30px; font-weight: 700; color: var(--oci-text); margin-bottom: 4px; }
+    .oci-metric-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px; margin-top: 4px; }
+    .oci-badge-green { background: var(--oci-green-light); color: var(--oci-green); }
+    .oci-badge-red { background: var(--oci-red-light); color: var(--oci-red); }
+    .oci-badge-blue { background: var(--oci-blue-light); color: var(--oci-blue); }
+    .oci-badge-orange { background: var(--oci-orange-light); color: var(--oci-orange); }
+    .oci-insights-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .oci-insight-card {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; padding: 18px;
+    }
+    .oci-insight-icon { font-size: 22px; margin-bottom: 10px; }
+    .oci-insight-name { font-size: 13px; font-weight: 600; color: var(--oci-text); margin-bottom: 8px; }
+    .oci-insight-bar-wrap { background: #e8e8e8; border-radius: 4px; height: 6px; }
+    .oci-insight-bar { height: 100%; border-radius: 4px; background: var(--oci-red); }
+
+    /* Oracle Core HR form */
+    .oci-form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; padding: 24px;
+    }
+    .oci-form-field { display: flex; flex-direction: column; gap: 5px; }
+    .oci-form-label { font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+    .oci-form-input {
+      border: 1px solid var(--oci-border); border-radius: 3px;
+      padding: 9px 12px; font-size: 14px; color: var(--oci-text);
+      font-family: inherit; background: #fafafa;
+      transition: border-color 0.2s;
+    }
+    .oci-form-input:focus { outline: none; border-color: var(--oci-red); background: #fff; }
+
+    /* Oracle Modules grid */
+    .oci-modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .oci-module-card {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 6px; padding: 22px;
+      transition: box-shadow 0.2s, transform 0.2s; cursor: pointer;
+      border-top: 3px solid var(--oci-red);
+    }
+    .oci-module-card:hover { box-shadow: 0 4px 20px rgba(199,70,52,0.12); transform: translateY(-2px); }
+    .oci-module-icon-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .oci-module-icon { width: 42px; height: 42px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; background: var(--oci-red-light); }
+    .oci-module-title { font-size: 15px; font-weight: 700; color: var(--oci-text); }
+    .oci-module-desc { font-size: 13px; color: var(--oci-text-sec); margin-bottom: 14px; line-height: 1.5; }
+    .oci-module-features { display: flex; flex-direction: column; gap: 6px; }
+    .oci-module-feat { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--oci-text-sec); }
+    .oci-feat-check { width: 16px; height: 16px; border-radius: 50%; background: var(--oci-red-light); color: var(--oci-red); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+    .oci-module-link { margin-top: 14px; font-size: 12px; color: var(--oci-red); font-weight: 600; }
+
+    /* Oracle Tabs */
+    .oci-tabs-row { display: flex; gap: 0; border-bottom: 2px solid var(--oci-border); margin-bottom: 24px; }
+    .oci-tab-btn { background: none; border: none; border-bottom: 3px solid transparent; padding: 10px 20px; font-size: 14px; font-weight: 500; color: #777; cursor: pointer; margin-bottom: -2px; font-family: inherit; transition: color 0.2s; }
+    .oci-tab-btn:hover { color: var(--oci-red); }
+    .oci-tab-btn.active { color: var(--oci-red); border-bottom-color: var(--oci-red); }
+    .oci-tab-panel { display: none; }
+    .oci-tab-panel.active { display: block; }
+
+    /* Oracle Perf table */
+    .oci-perf-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; border: 1px solid var(--oci-border); }
+    .oci-perf-table th { background: #f6f7f9; text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; border-bottom: 1px solid var(--oci-border); }
+    .oci-perf-table td { padding: 12px 16px; font-size: 14px; color: var(--oci-text); border-bottom: 1px solid #f0f0f0; }
+    .oci-perf-table tr:last-child td { border-bottom: none; }
+    .oci-status-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+    /* Oracle Learning */
+    .oci-course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .oci-course-card { background: #fff; border: 1px solid var(--oci-border); border-radius: 6px; overflow: hidden; cursor: pointer; transition: box-shadow 0.2s, transform 0.2s; }
+    .oci-course-card:hover { box-shadow: 0 4px 20px rgba(199,70,52,0.10); transform: translateY(-2px); }
+    .oci-course-thumb { height: 110px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+    /* Course thumb shared */
+    .oci-thumb-svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+    .oci-thumb-badge {
+      position: absolute; bottom: 8px; right: 10px;
+      font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+      letter-spacing: 0.3px;
+    }
+    .oci-course-body { padding: 14px; }
+    .oci-course-title { font-size: 13px; font-weight: 600; color: var(--oci-text); margin-bottom: 4px; }
+    .oci-course-status { font-size: 12px; color: #888; margin-bottom: 8px; }
+    .oci-progress-bar { height: 5px; background: #e0e0e0; border-radius: 3px; }
+    .oci-progress-fill { height: 100%; border-radius: 3px; background: var(--oci-red); }
+
+    /* Oracle Pipeline */
+    .oci-pipeline-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .oci-pipeline-stage {
+      flex: 1; min-width: 80px; background: #fff;
+      border: 1px solid var(--oci-border); border-radius: 6px;
+      padding: 12px; text-align: center;
+      border-top: 3px solid var(--oci-red);
+    }
+    .oci-pipeline-name { font-size: 11px; font-weight: 600; color: #666; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .oci-pipeline-count { font-size: 24px; font-weight: 700; color: var(--oci-text); }
+
+    /* Oracle Analytics */
+    .oci-analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+    .oci-report-card { background: #fff; border: 1px solid var(--oci-border); border-radius: 6px; padding: 18px; }
+    .oci-report-title { font-size: 14px; font-weight: 600; color: var(--oci-text); margin-bottom: 4px; }
+    .oci-report-desc { font-size: 12px; color: #888; margin-bottom: 12px; }
+    .oci-bar-chart { display: flex; align-items: flex-end; gap: 5px; height: 60px; }
+    .oci-bar-col { flex: 1; border-radius: 2px 2px 0 0; }
+    .oci-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 24px; }
+    .oci-metrics-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; background: #fff;
+      border: 1px solid var(--oci-border); border-radius: 6px;
+    }
+    .oci-metrics-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .oci-metrics-text { font-size: 13px; font-weight: 500; color: var(--oci-text); }
+
+    /* Oracle Progress rows */
+    .oci-progress-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+    .oci-progress-label { font-size: 13px; width: 160px; color: var(--oci-text); flex-shrink: 0; }
+    .oci-progress-track { flex: 1; height: 7px; background: #e0e0e0; border-radius: 4px; }
+    .oci-progress-fill-bar { height: 100%; border-radius: 4px; background: var(--oci-red); }
+    .oci-progress-pct { font-size: 12px; color: #888; width: 36px; text-align: right; flex-shrink: 0; }
+
+    /* Oracle Settings */
+    .oci-settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .oci-setting-card {
+      background: #fff; border: 1px solid var(--oci-border); border-radius: 6px;
+      padding: 20px; display: flex; align-items: center; gap: 14px;
+      cursor: pointer; transition: box-shadow 0.2s, transform 0.2s;
+      border-top: 3px solid var(--oci-red);
+    }
+    .oci-setting-card:hover { box-shadow: 0 4px 20px rgba(199,70,52,0.10); transform: translateY(-2px); }
+    .oci-setting-icon { width: 40px; height: 40px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--oci-red-light); flex-shrink: 0; }
+    .oci-setting-name { font-size: 14px; font-weight: 600; color: var(--oci-text); }
+    .oci-setting-desc { font-size: 12px; color: #888; margin-top: 2px; }
+
+    /* Oracle Platform Switcher section */
+    .oci-switcher-section { background: #1f1f1f; padding: 48px 24px; }
+    .oci-switcher-inner { max-width: 1100px; margin: 0 auto; }
+    .oci-switcher-title { font-size: 13px; font-weight: 600; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; text-align: center; }
+    .oci-switcher-current { text-align: center; margin-bottom: 24px; font-size: 14px; color: #888; }
+    .oci-switcher-current strong { color: #fff; }
+    .oci-switcher-cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+    .oci-sw-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 20px; border-radius: 8px;
+      border: 1.5px solid #444; background: #2a2a2a;
+      cursor: pointer; font-family: inherit;
+      transition: border-color 0.2s, background 0.2s;
+      font-size: 13px; font-weight: 600; color: #e0e0e0;
+      min-width: 220px;
+    }
+    .oci-sw-card:hover { border-color: #888; background: #333; color: #fff; }
+    .oci-sw-logo { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .oci-sw-body { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .oci-sw-sub { font-size: 11px; color: #888; font-weight: 400; }
+
+    /* Oracle CTA Section */
+    .oci-cta-section { background: var(--oci-red-light); padding: 56px 24px; text-align: center; }
+    .oci-cta-title { font-size: 26px; font-weight: 700; color: var(--oci-text); margin-bottom: 10px; }
+    .oci-cta-accent { display: block; width: 48px; height: 3px; background: var(--oci-red); margin: 12px auto 16px; border-radius: 2px; }
+    .oci-cta-desc { font-size: 15px; color: var(--oci-text-sec); margin-bottom: 28px; line-height: 1.6; }
+
+    /* Oracle Footer */
+    .oci-footer { background: #1a1a1a; color: #ccc; padding: 40px 24px 28px; text-align: center; }
+    .oci-footer-logo { font-size: 22px; font-weight: 700; color: var(--oci-red); letter-spacing: 2px; margin-bottom: 4px; }
+    .oci-footer-tagline { font-size: 14px; color: #888; margin-bottom: 6px; }
+    .oci-footer-disclaimer { font-size: 12px; color: #555; margin-top: 12px; line-height: 1.7; }
+
+    /* Oracle Modal */
+    .oci-modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 2000; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; padding: 16px;
+    }
+    .oci-modal-overlay.open { opacity: 1; pointer-events: all; }
+    .oci-modal {
+      background: #fff; border-radius: 8px; width: 100%; max-width: 700px;
+      max-height: 88vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      transform: translateY(24px); transition: transform 0.25s;
+    }
+    .oci-modal-overlay.open .oci-modal { transform: translateY(0); }
+    .oci-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px 16px; border-bottom: 1px solid var(--oci-border);
+      position: sticky; top: 0; background: #fff; z-index: 1;
+      border-radius: 8px 8px 0 0; border-top: 4px solid var(--oci-red);
+    }
+    .oci-modal-title-row { display: flex; align-items: center; gap: 12px; }
+    .oci-modal-icon { width: 42px; height: 42px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--oci-red-light); flex-shrink: 0; }
+    .oci-modal-title { font-size: 17px; font-weight: 700; color: var(--oci-text); }
+    .oci-modal-subtitle { font-size: 12px; color: var(--oci-text-sec); margin-top: 1px; }
+    .oci-modal-close { background: none; border: none; font-size: 20px; color: #aaa; cursor: pointer; padding: 4px 8px; border-radius: 4px; }
+    .oci-modal-close:hover { background: #f0f0f0; color: var(--oci-text); }
+    .oci-modal-body { padding: 24px; }
+    .oci-modal-section-head { font-size: 11px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.8px; margin: 20px 0 10px; }
+    .oci-modal-section-head:first-child { margin-top: 0; }
+    .oci-stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 8px; }
+    .oci-stat { background: #f6f7f9; border: 1px solid var(--oci-border); border-radius: 6px; padding: 12px; }
+    .oci-stat-val { font-size: 24px; font-weight: 700; color: var(--oci-text); }
+    .oci-stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+    /* Oracle Settings Toggle */
+    .oci-toggle { position:relative; display:inline-block; width:42px; height:24px; flex-shrink:0; }
+    .oci-toggle input { opacity:0; width:0; height:0; }
+    .oci-toggle-slider { position:absolute; inset:0; background:#ccc; border-radius:24px; cursor:pointer; transition:0.3s; }
+    .oci-toggle-slider:before { content:''; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:0.3s; }
+    .oci-toggle input:checked + .oci-toggle-slider { background: var(--oci-red); }
+    .oci-toggle input:checked + .oci-toggle-slider:before { transform:translateX(18px); }
+    .oci-cfg-row { display:flex; align-items:center; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--oci-border); gap:12px; }
+    .oci-cfg-row:last-child { border-bottom:none; }
+    .oci-cfg-label { font-size:13px; font-weight:600; color:var(--oci-text); }
+    .oci-cfg-sublabel { font-size:11px; color:#888; margin-top:2px; }
+    .oci-cfg-select { font-size:13px; padding:6px 10px; border:1px solid var(--oci-border); border-radius:4px; color:var(--oci-text); background:#fff; cursor:pointer; }
+    .oci-cfg-btn { padding:8px 16px; border:none; border-radius:4px; font-size:13px; font-weight:600; cursor:pointer; }
+    .oci-cfg-btn-primary { background: var(--oci-red); color:#fff; }
+    .oci-cfg-btn-primary:hover { background: var(--oci-red-dark); }
+    .oci-cfg-btn-danger { background:#fdecea; color:#c0392b; }
+
+    /* Oracle Hero Switcher (light themed) */
+    .oci-hero-switcher {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--oci-border);
+    }
+    .oci-hero-switcher-label {
+      font-size: 13px; color: var(--oci-text-sec); margin-bottom: 6px;
+    }
+    .oci-hero-switcher-label strong { color: var(--oci-text); }
+    .oci-hero-switcher-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1px; color: #999; margin-bottom: 12px;
+    }
+    .oci-hero-switcher-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+    .oci-hero-switcher-cards .oci-sw-card {
+      background: #f6f7f9; border-color: var(--oci-border); color: var(--oci-text);
+      min-width: 0; flex: 1;
+    }
+    .oci-hero-switcher-cards .oci-sw-card:hover {
+      border-color: var(--oci-red); background: var(--oci-red-light); color: var(--oci-text);
+    }
+    .oci-hero-switcher-cards .oci-sw-sub { color: #888; }
+
+    /* Oracle Hero Mockup */
+    .oci-hero-mockup {
+      border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--oci-border);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+      background: #fff;
+      font-size: 11px;
+    }
+    .oci-mockup-topbar {
+      background: #f0f2f5; border-bottom: 1px solid var(--oci-border);
+      display: flex; align-items: center; gap: 10px; padding: 7px 12px;
+    }
+    .oci-mockup-dots { display: flex; gap: 5px; }
+    .oci-mockup-dots span {
+      width: 9px; height: 9px; border-radius: 50%;
+    }
+    .oci-mockup-dots span:nth-child(1) { background: #ff5f57; }
+    .oci-mockup-dots span:nth-child(2) { background: #ffbd2e; }
+    .oci-mockup-dots span:nth-child(3) { background: #28c840; }
+    .oci-mockup-url {
+      flex: 1; background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 4px; padding: 3px 8px; font-size: 10px;
+      color: #888; text-align: center;
+    }
+    .oci-mockup-body { display: flex; height: 280px; }
+    .oci-mockup-sidebar {
+      width: 90px; background: #1f1f1f; flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 2px; padding: 8px 0;
+    }
+    .oci-mockup-nav-item {
+      padding: 6px 8px; font-size: 9px; color: #aaa;
+      cursor: default; border-left: 2px solid transparent;
+      white-space: nowrap; overflow: hidden;
+    }
+    .oci-mockup-nav-item.active {
+      color: #fff; background: rgba(199,70,52,0.2);
+      border-left-color: var(--oci-red);
+    }
+    .oci-mockup-content {
+      flex: 1; padding: 10px 12px; overflow: hidden; background: #f6f7f9;
+    }
+    .oci-mockup-heading {
+      font-size: 11px; font-weight: 700; color: var(--oci-text);
+      margin-bottom: 8px; letter-spacing: 0.2px;
+    }
+    .oci-mockup-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px;
+    }
+    .oci-mockup-metric {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 4px; padding: 6px;
+      border-top: 2px solid var(--oci-red);
+    }
+    .oci-mockup-metric-val { font-size: 11px; font-weight: 700; color: var(--oci-text); }
+    .oci-mockup-metric-lbl { font-size: 8px; color: #888; margin-top: 2px; }
+    .oci-mockup-chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .oci-mockup-chart {
+      background: #fff; border: 1px solid var(--oci-border);
+      border-radius: 4px; padding: 6px;
+    }
+    .oci-mockup-chart-title { font-size: 8px; font-weight: 600; color: #666; margin-bottom: 4px; }
+    .oci-mockup-bars {
+      display: flex; align-items: flex-end; gap: 2px; height: 38px;
+    }
+    .oci-mockup-bar {
+      flex: 1; border-radius: 1px 1px 0 0;
+      background: var(--oci-red); opacity: 0.7;
+    }
+    .oci-mockup-table-head {
+      display: grid; grid-template-columns: 1fr 1fr 60px;
+      padding: 4px 6px; background: #e8e8e8;
+      border-radius: 3px; font-size: 8px; font-weight: 700;
+      color: #666; text-transform: uppercase; gap: 6px; margin-bottom: 2px;
+    }
+    .oci-mockup-table-row {
+      display: grid; grid-template-columns: 1fr 1fr 60px;
+      padding: 4px 6px; background: #fff;
+      border-radius: 3px; font-size: 9px; color: var(--oci-text);
+      gap: 6px; margin-bottom: 2px; align-items: center;
+    }
+    .oci-mockup-pill {
+      background: var(--oci-green-light); color: var(--oci-green);
+      font-size: 7px; font-weight: 700; padding: 2px 5px; border-radius: 10px;
+      width: fit-content;
+    }
+
+    @media (max-width: 900px) {
+      /* Hero layout: stack vertically */
+      .oci-hero {
+        grid-template-columns: 1fr;
+        padding: 32px 20px 24px;
+        gap: 28px;
+      }
+      .oci-hero-title { font-size: 24px; }
+      .oci-hero-desc { font-size: 14px; }
+
+      /* Show mockup below hero text, full width */
+      .oci-hero-visual-wrap {
+        display: block;
+        padding-bottom: 0;
+        width: 100%;
+      }
+      .oci-hero-mockup { width: 100%; }
+      .oci-mockup-body { height: 220px; }
+      .oci-mockup-sidebar { width: 74px; }
+      .oci-mockup-nav-item { font-size: 8px; padding: 5px 6px; }
+      .oci-mockup-metrics { grid-template-columns: repeat(2, 1fr); }
+
+      /* Platform switcher: stack cards vertically */
+      .oci-hero-switcher { margin-top: 20px; padding-top: 16px; }
+      .oci-hero-switcher-cards { flex-direction: column; gap: 8px; }
+      .oci-hero-switcher-cards .oci-sw-card {
+        width: 100%;
+        min-width: 0;
+        flex: none;
+        justify-content: flex-start;
+      }
+
+      /* Hero CTA buttons: stack on very small screens */
+      .oci-hero-cta { flex-direction: column; gap: 8px; }
+      .oci-btn-primary, .oci-btn-outline { width: 100%; text-align: center; }
+
+      /* Form */
+      .oci-form-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .oci-hero { padding: 24px 16px; }
+      .oci-hero-title { font-size: 21px; }
+      .oci-mockup-body { height: 180px; }
+      .oci-mockup-sidebar { width: 64px; }
+      .oci-mockup-metrics { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+      .oci-mockup-chart-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     GLOBAL PLATFORM SWITCHER BAR
+════════════════════════════════════════════════════════════ -->
+<div id="global-platform-bar">
+  <span>🔁 Platform:</span>
+  <button class="gps-btn active" id="gps-sap" onclick="switchPlatform('sap')">
+    <span class="gps-dot" style="background:#0070f2;"></span> SAP SuccessFactors
+  </button>
+  <button class="gps-btn" id="gps-oracle" onclick="switchPlatform('oracle')">
+    <span class="gps-dot" style="background:#c74634;"></span> Oracle HCM Cloud
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     SAP SUCCESSFACTORS PLATFORM
+════════════════════════════════════════════════════════════ -->
+<div id="platform-sap" class="platform-wrap active">
+
+<header class="sap-header" id="sap-top">
+  <div class="sap-logo-box">SAP</div>
+  <button class="header-hamburger" id="hamburgerBtn" aria-label="Open navigation" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<div class="nav-overlay" id="navOverlay" onclick="closeNav()"></div>
+<nav class="side-nav" id="sideNav" aria-label="Main navigation">
+  <div class="side-nav-header">
+    <span class="side-nav-title">SAP SuccessFactors</span>
+    <button class="side-nav-close" onclick="closeNav()">✕</button>
+  </div>
+  <div class="side-nav-links">
+    <button class="side-nav-link" onclick="navTo('sap-top')"><span class="nav-icon">🏠</span><span class="nav-label">Home / Hero</span></button>
+    <hr class="side-nav-divider"/>
+    <button class="side-nav-link" onclick="navTo('dashboard')"><span class="nav-icon">📊</span><span class="nav-label">Dashboard</span></button>
+    <button class="side-nav-link" onclick="navTo('employee-central')"><span class="nav-icon">👤</span><span class="nav-label">Employee Central</span></button>
+    <button class="side-nav-link" onclick="navTo('talent')"><span class="nav-icon">🎯</span><span class="nav-label">Talent Management</span></button>
+    <button class="side-nav-link" onclick="navTo('performance')"><span class="nav-icon">📈</span><span class="nav-label">Performance &amp; Goals</span></button>
+    <button class="side-nav-link" onclick="navTo('learning')"><span class="nav-icon">🎓</span><span class="nav-label">Learning Management</span></button>
+    <button class="side-nav-link" onclick="navTo('recruiting')"><span class="nav-icon">🧾</span><span class="nav-label">Recruiting</span></button>
+    <button class="side-nav-link" onclick="navTo('analytics')"><span class="nav-icon">📉</span><span class="nav-label">Analytics &amp; Reporting</span></button>
+    <button class="side-nav-link" onclick="navTo('notifications')"><span class="nav-icon">🔔</span><span class="nav-label">Notifications</span></button>
+    <button class="side-nav-link" onclick="navTo('settings')"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></button>
+  </div>
+</nav>
+
+<!-- SAP HERO -->
+<section>
+  <div class="hero">
+    <div class="hero-eyebrow">SAP SuccessFactors</div>
+    <h1 class="hero-title">Enterprise Human Experience Management Platform</h1>
+    <p class="hero-subtitle">Manage employee experience, talent, and performance with integrated HR solutions.</p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="navTo('dashboard')">Request a demo</button>
+      <button class="btn-outline" onclick="navTo('dashboard')">Try now</button>
+    </div>
+    <div class="hero-switcher">
+      <div class="hero-switcher-label">🔁 You are currently in SAP SuccessFactors — explore other platforms</div>
+      <button class="hsw-card active">
+        <div class="hsw-logo" style="background:#0070f2;">SF</div>
+        <div class="hsw-body"><span>SAP SuccessFactors</span><span class="hsw-sub">Enterprise HXM Platform</span></div>
+      </button>
+      <button class="hsw-card" onclick="switchPlatform('oracle')">
+        <div class="hsw-logo" style="background:#c74634;">O</div>
+        <div class="hsw-body"><span>Oracle HCM Cloud</span><span class="hsw-sub">Advanced enterprise HR and analytics</span></div>
+      </button>
+    </div>
+  </div>
+  <div class="hero-visual-wrap">
+    <div class="hero-visual">
+      <div class="hero-img-placeholder">
+        <div class="hero-person-silhouette"></div>
+        <span class="sparkle">✦</span>
+        <div class="hero-widget widget-ai">
+          <div class="ai-input-text">Help me prepare for an upcoming performance review</div>
+          <button class="ai-send"><svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg></button>
+        </div>
+        <div class="hero-widget widget-goal">
+          <div class="widget-goal-title">Goal Progress</div>
+          <div class="donut-wrap">
+            <div class="donut"></div>
+            <div class="donut-legend">
+              <div class="legend-item"><span class="legend-dot" style="background:#e9730c;"></span>Not started • 16%</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#0070f2;"></span>In progress • 23%</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#107e3e;"></span>Completed • 61%</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-widget widget-prompt">Provide a summary of Jada Baker's compensation history</div>
+        <div class="hero-widget widget-compensation">
+          <div class="widget-comp-badge">AI Insight</div>
+          <div class="widget-comp-title">Compensation Insights</div>
+          <div class="widget-comp-text">Positive trend with an average increase of 6.40% annually</div>
+          <div class="widget-bar"><div class="widget-bar-fill" style="width:70%;"></div></div>
+          <div class="widget-bar"><div class="widget-bar-fill" style="width:85%;"></div></div>
+          <div class="widget-bar"><div class="widget-bar-fill" style="width:55%;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SAP DASHBOARD -->
+<section id="dashboard" class="dashboard-section">
+  <div class="page-section">
+    <div class="section-label">📊 Dashboard</div>
+    <div class="section-title">SuccessFactors Dashboard</div>
+    <div class="section-desc">Real-time overview of your workforce health, talent metrics, and HR performance indicators.</div>
+    <div style="font-size:13px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Key Metrics</div>
+    <div class="dash-grid">
+      <div class="metric-card"><div class="metric-label">Total Employees</div><div class="metric-value">2,540</div><span class="metric-badge badge-green">↑ 4.2%</span></div>
+      <div class="metric-card"><div class="metric-label">Active Employees</div><div class="metric-value">2,420</div><span class="metric-badge badge-blue">95.3%</span></div>
+      <div class="metric-card"><div class="metric-label">Open Positions</div><div class="metric-value">36</div><span class="metric-badge badge-orange">Recruiting</span></div>
+      <div class="metric-card"><div class="metric-label">Training Completion</div><div class="metric-value">78%</div><span class="metric-badge badge-green">↑ 6%</span></div>
+      <div class="metric-card"><div class="metric-label">Performance Reviews</div><div class="metric-value">82%</div><span class="metric-badge badge-blue">On Track</span></div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin:28px 0 12px;">Insights</div>
+    <div class="insights-grid">
+      <div class="insight-card"><div class="insight-icon" style="background:#e8f3ff;">📊</div><div class="insight-name">Workforce Distribution</div><div class="insight-bar-wrap"><div class="insight-bar" style="width:72%;background:var(--sap-blue);"></div></div></div>
+      <div class="insight-card"><div class="insight-icon" style="background:#e6f5ec;">🎓</div><div class="insight-name">Learning Progress</div><div class="insight-bar-wrap"><div class="insight-bar" style="width:78%;background:var(--sap-green);"></div></div></div>
+      <div class="insight-card"><div class="insight-icon" style="background:#fff3e6;">📈</div><div class="insight-name">Performance Trends</div><div class="insight-bar-wrap"><div class="insight-bar" style="width:82%;background:var(--sap-orange);"></div></div></div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP EMPLOYEE CENTRAL -->
+<section id="employee-central">
+  <div class="page-section">
+    <div class="section-label">👤 Employee Central</div>
+    <div class="section-title">Employee Central</div>
+    <div class="section-desc">Manage core HR data and organizational structure across your entire workforce.</div>
+    <div class="emp-form-grid">
+      <div class="form-field"><label class="form-label">Employee ID</label><input id="fEmpId" class="form-input" type="text" value="EMP-10042" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;"/></div>
+      <div class="form-field"><label class="form-label">Full Name</label><input id="fName" class="form-input" type="text" value="Jada Baker"/></div>
+      <div class="form-field"><label class="form-label">Department</label><input id="fDept" class="form-input" type="text" value="Human Resources"/></div>
+      <div class="form-field"><label class="form-label">Position</label><input id="fPos" class="form-input" type="text" value="HR Business Partner"/></div>
+      <div class="form-field"><label class="form-label">Manager</label><input id="fMgr" class="form-input" type="text" value="Sarah Thompson"/></div>
+      <div class="form-field"><label class="form-label">Location</label><input id="fLoc" class="form-input" type="text" value="New York, USA"/></div>
+      <div class="form-field"><label class="form-label">Employment Status</label>
+        <select id="fStatus" class="form-input">
+          <option value="Full-Time Active" selected>Full-Time Active</option>
+          <option value="Part-Time Active">Part-Time Active</option>
+          <option value="On Leave">On Leave</option>
+          <option value="Terminated">Terminated</option>
+          <option value="Contractor">Contractor</option>
+        </select>
+      </div>
+      <div class="form-field" style="align-items:flex-end;">
+        <button class="btn-primary" style="width:100%;" onclick="saveEmployee()">Save Changes</button>
+      </div>
+    </div>
+    <div id="empSaveResult" style="display:none;margin-top:20px;"></div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP TALENT MANAGEMENT -->
+<section id="talent" style="background:var(--sap-bg-section);">
+  <div class="page-section">
+    <div class="section-label">🎯 Talent Management</div>
+    <div class="section-title">Talent Management</div>
+    <div class="section-desc">Develop and retain top talent through strategic planning and career growth programs.</div>
+    <div class="modules-grid">
+      <div class="module-card" onclick="openTmModal('succession')">
+        <div class="module-icon-row"><div class="module-icon" style="background:#e8f3ff;">🏆</div><div class="module-card-title">Succession Planning</div></div>
+        <div class="module-card-desc">Identify and develop future leaders to ensure business continuity.</div>
+        <div class="module-features">
+          <div class="module-feature-item"><div class="feature-check">✓</div>12 key roles mapped</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>34 successors identified</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>Risk assessment complete</div>
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:var(--sap-blue);font-weight:600;">Click to open →</div>
+      </div>
+      <div class="module-card" onclick="openTmModal('career')">
+        <div class="module-icon-row"><div class="module-icon" style="background:#e6f5ec;">🚀</div><div class="module-card-title">Career Development</div></div>
+        <div class="module-card-desc">Create personalized career paths aligned with business goals.</div>
+        <div class="module-features">
+          <div class="module-feature-item"><div class="feature-check">✓</div>248 active development plans</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>AI-powered recommendations</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>Mentorship matching</div>
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:var(--sap-blue);font-weight:600;">Click to open →</div>
+      </div>
+      <div class="module-card" onclick="openTmModal('pool')">
+        <div class="module-icon-row"><div class="module-icon" style="background:#fff3e6;">💎</div><div class="module-card-title">Talent Pool</div></div>
+        <div class="module-card-desc">Manage internal mobility and talent pool for strategic placement.</div>
+        <div class="module-features">
+          <div class="module-feature-item"><div class="feature-check">✓</div>Talent Pool Management</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>Internal Mobility Tracking</div>
+          <div class="module-feature-item"><div class="feature-check">✓</div>Skills gap analysis</div>
+        </div>
+        <div style="margin-top:16px;font-size:12px;color:var(--sap-blue);font-weight:600;">Click to open →</div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP PERFORMANCE -->
+<section id="performance">
+  <div class="page-section">
+    <div class="section-label">📈 Performance &amp; Goals</div>
+    <div class="section-title">Performance &amp; Goals</div>
+    <div class="section-desc">Track employee performance and align objectives across the organization.</div>
+    <div class="tabs-row">
+      <button class="tab-btn active" onclick="switchPerfTab(this,'goals-tab')">Goal Setting</button>
+      <button class="tab-btn" onclick="switchPerfTab(this,'reviews-tab')">Performance Reviews</button>
+      <button class="tab-btn" onclick="switchPerfTab(this,'feedback-tab')">Continuous Feedback</button>
+      <button class="tab-btn" onclick="switchPerfTab(this,'ratings-tab')">Ratings &amp; Evaluations</button>
+    </div>
+    <div id="goals-tab" class="tab-panel active">
+      <table class="perf-table">
+        <thead><tr><th>Goal</th><th>Owner</th><th>Due Date</th><th>Progress</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Increase employee engagement score by 15%</td><td>Jada Baker</td><td>Dec 31, 2026</td><td><div class="progress-bar" style="width:120px;"><div class="progress-fill" style="width:61%;"></div></div></td><td><span class="status-pill" style="background:#e6f5ec;color:#107e3e;">On Track</span></td></tr>
+          <tr><td>Complete leadership training program</td><td>Michael Chen</td><td>Jun 30, 2026</td><td><div class="progress-bar" style="width:120px;"><div class="progress-fill" style="width:85%;"></div></div></td><td><span class="status-pill" style="background:#e6f5ec;color:#107e3e;">On Track</span></td></tr>
+          <tr><td>Reduce time-to-hire by 20%</td><td>Sarah Thompson</td><td>Sep 30, 2026</td><td><div class="progress-bar" style="width:120px;"><div class="progress-fill" style="width:30%;background:#e9730c;"></div></div></td><td><span class="status-pill" style="background:#fff3e6;color:#e9730c;">At Risk</span></td></tr>
+          <tr><td>Launch new onboarding experience</td><td>Priya Sharma</td><td>Mar 31, 2026</td><td><div class="progress-bar" style="width:120px;"><div class="progress-fill" style="width:95%;"></div></div></td><td><span class="status-pill" style="background:#e8f3ff;color:#0070f2;">In Review</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="reviews-tab" class="tab-panel">
+      <table class="perf-table">
+        <thead><tr><th>Employee</th><th>Reviewer</th><th>Period</th><th>Rating</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Jada Baker</td><td>Sarah Thompson</td><td>Q1 2026</td><td><span class="rating-stars">★★★★★</span> 5.0</td><td><span class="status-pill" style="background:#e6f5ec;color:#107e3e;">Completed</span></td></tr>
+          <tr><td>Michael Chen</td><td>Jada Baker</td><td>Q1 2026</td><td><span class="rating-stars">★★★★</span>☆ 4.0</td><td><span class="status-pill" style="background:#fff3e6;color:#e9730c;">In Progress</span></td></tr>
+          <tr><td>Priya Sharma</td><td>David Kim</td><td>Q1 2026</td><td><span class="rating-stars">★★★★★</span> 4.7</td><td><span class="status-pill" style="background:#e6f5ec;color:#107e3e;">Completed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="feedback-tab" class="tab-panel">
+      <div class="notif-list">
+        <div class="notif-item"><div class="notif-dot" style="background:#0070f2;"></div><div><div class="notif-text"><strong>Jada Baker</strong> received feedback from Michael Chen: "Outstanding collaboration on Q1 OKRs."</div><div class="notif-time">2 days ago</div></div></div>
+        <div class="notif-item"><div class="notif-dot" style="background:#107e3e;"></div><div><div class="notif-text"><strong>Sarah Thompson</strong> praised Priya Sharma: "Exceptional leadership on the onboarding project."</div><div class="notif-time">4 days ago</div></div></div>
+      </div>
+    </div>
+    <div id="ratings-tab" class="tab-panel">
+      <div class="dash-grid">
+        <div class="metric-card"><div class="metric-label">Average Rating</div><div class="metric-value">4.2</div><span class="metric-badge badge-green">↑ 0.3</span></div>
+        <div class="metric-card"><div class="metric-label">Reviews Completed</div><div class="metric-value">87%</div><span class="metric-badge badge-blue">On Track</span></div>
+        <div class="metric-card"><div class="metric-label">Outstanding (5★)</div><div class="metric-value">22%</div><span class="metric-badge badge-green">Top tier</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP LEARNING -->
+<section id="learning" style="background:var(--sap-bg-section);">
+  <div class="page-section">
+    <div class="section-label">🎓 Learning Management</div>
+    <div class="section-title">Learning Management System</div>
+    <div class="section-desc">Empower employees with targeted learning paths and continuous skill development.</div>
+    <div class="course-grid">
+      <div class="course-card"><div class="course-thumb" style="background:#e8f3ff;">💻</div><div class="course-body"><div class="course-title">Cybersecurity Fundamentals</div><div class="course-status">In Progress • 78% complete</div><div class="progress-bar"><div class="progress-fill" style="width:78%;"></div></div></div></div>
+      <div class="course-card"><div class="course-thumb" style="background:#e6f5ec;">📊</div><div class="course-body"><div class="course-title">Data-Driven HR Analytics</div><div class="course-status">Not Started</div><div class="progress-bar"><div class="progress-fill" style="width:0%;"></div></div></div></div>
+      <div class="course-card"><div class="course-thumb" style="background:#fff3e6;">🤝</div><div class="course-body"><div class="course-title">Leadership Essentials</div><div class="course-status">Completed ✓</div><div class="progress-bar"><div class="progress-fill" style="width:100%;"></div></div></div></div>
+      <div class="course-card"><div class="course-thumb" style="background:#f5f0ff;">🧠</div><div class="course-body"><div class="course-title">AI in the Workplace</div><div class="course-status">In Progress • 42% complete</div><div class="progress-bar"><div class="progress-fill" style="width:42%;"></div></div></div></div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP RECRUITING -->
+<section id="recruiting">
+  <div class="page-section">
+    <div class="section-label">🧾 Recruiting</div>
+    <div class="section-title">Recruiting Management</div>
+    <div class="section-desc">Streamline hiring from job posting to offer acceptance with AI-assisted tools.</div>
+    <div class="pipeline-row">
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Applied</div><div class="pipeline-count">124</div></div>
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Screening</div><div class="pipeline-count">58</div></div>
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Interview</div><div class="pipeline-count">27</div></div>
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Assessment</div><div class="pipeline-count">14</div></div>
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Offer</div><div class="pipeline-count">8</div></div>
+      <div class="pipeline-stage"><div class="pipeline-stage-name">Hired</div><div class="pipeline-count">5</div></div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP ANALYTICS -->
+<section id="analytics" style="background:var(--sap-bg-section);">
+  <div class="page-section">
+    <div class="section-label">📉 Analytics &amp; Reporting</div>
+    <div class="section-title">People Analytics</div>
+    <div class="section-desc">Leverage AI-powered insights to make faster, smarter HR decisions.</div>
+    <div class="analytics-grid">
+      <div class="report-card"><div class="report-title">Workforce Trend Report</div><div class="report-desc">Headcount and attrition over 12 months</div><div class="report-chart"><div class="bar-col" style="height:45%;background:#0070f2;opacity:0.6;"></div><div class="bar-col" style="height:60%;background:#0070f2;opacity:0.7;"></div><div class="bar-col" style="height:50%;background:#0070f2;opacity:0.75;"></div><div class="bar-col" style="height:75%;background:#0070f2;opacity:0.8;"></div><div class="bar-col" style="height:65%;background:#0070f2;opacity:0.85;"></div><div class="bar-col" style="height:90%;background:#0070f2;"></div></div></div>
+      <div class="report-card"><div class="report-title">Attrition Analysis</div><div class="report-desc">Voluntary and involuntary turnover rates</div><div class="report-chart"><div class="bar-col" style="height:30%;background:#e9730c;opacity:0.7;"></div><div class="bar-col" style="height:55%;background:#e9730c;opacity:0.8;"></div><div class="bar-col" style="height:40%;background:#e9730c;opacity:0.85;"></div><div class="bar-col" style="height:70%;background:#e9730c;"></div><div class="bar-col" style="height:45%;background:#e9730c;opacity:0.9;"></div><div class="bar-col" style="height:60%;background:#e9730c;"></div></div></div>
+      <div class="report-card"><div class="report-title">Performance Insights</div><div class="report-desc">Rating distribution and goal completion</div><div class="report-chart"><div class="bar-col" style="height:50%;background:#107e3e;opacity:0.6;"></div><div class="bar-col" style="height:80%;background:#107e3e;opacity:0.7;"></div><div class="bar-col" style="height:65%;background:#107e3e;opacity:0.8;"></div><div class="bar-col" style="height:95%;background:#107e3e;"></div><div class="bar-col" style="height:70%;background:#107e3e;opacity:0.9;"></div><div class="bar-col" style="height:85%;background:#107e3e;"></div></div></div>
+      <div class="report-card"><div class="report-title">Hiring Effectiveness</div><div class="report-desc">Time-to-hire and quality of hire metrics</div><div class="report-chart"><div class="bar-col" style="height:40%;background:#7733cc;opacity:0.7;"></div><div class="bar-col" style="height:65%;background:#7733cc;opacity:0.8;"></div><div class="bar-col" style="height:55%;background:#7733cc;opacity:0.85;"></div><div class="bar-col" style="height:80%;background:#7733cc;"></div><div class="bar-col" style="height:70%;background:#7733cc;opacity:0.9;"></div><div class="bar-col" style="height:90%;background:#7733cc;"></div></div></div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP NOTIFICATIONS -->
+<section id="notifications">
+  <div class="page-section">
+    <div class="section-label">🔔 Notifications</div>
+    <div class="section-title">Notifications</div>
+    <div class="section-desc">Stay updated with HR and talent activities across your organization.</div>
+    <div class="notif-list">
+      <div class="notif-item"><div class="notif-dot" style="background:#0070f2;"></div><div><div class="notif-text"><strong>Performance review assigned:</strong> Q1 2026 review cycle has started. Complete reviews by April 15.</div><div class="notif-time">Today at 9:12 AM</div></div></div>
+      <div class="notif-item"><div class="notif-dot" style="background:#107e3e;"></div><div><div class="notif-text"><strong>Training completed:</strong> Amara Osei has completed <em>Cybersecurity Fundamentals</em> — certificate issued.</div><div class="notif-time">Yesterday at 3:45 PM</div></div></div>
+      <div class="notif-item"><div class="notif-dot" style="background:#7733cc;"></div><div><div class="notif-text"><strong>New job posting created:</strong> Senior HR Analyst (REQ-2026-042) is now live on the career portal.</div><div class="notif-time">2 days ago at 11:00 AM</div></div></div>
+      <div class="notif-item"><div class="notif-dot" style="background:#e9730c;"></div><div><div class="notif-text"><strong>Goal deadline approaching:</strong> "Reduce time-to-hire by 20%" is due in 14 days and is currently at risk.</div><div class="notif-time">3 days ago</div></div></div>
+      <div class="notif-item"><div class="notif-dot" style="background:#107e3e;"></div><div><div class="notif-text"><strong>Offer accepted:</strong> David Kim has accepted the offer for Talent Acquisition Manager. Start date: Apr 1, 2026.</div><div class="notif-time">4 days ago</div></div></div>
+    </div>
+  </div>
+</section>
+<hr class="section-divider"/>
+
+<!-- SAP SETTINGS -->
+<section id="settings" style="background:var(--sap-bg-section);">
+  <div class="page-section">
+    <div class="section-label">⚙️ Settings</div>
+    <div class="section-title">System Settings</div>
+    <div class="section-desc">Configure HR and talent modules to match your organization's workflows and policies.</div>
+    <div class="settings-grid">
+      <div class="setting-card"><div class="setting-icon" style="background:#e8f3ff;">👥</div><div><div class="setting-name">Role Management</div><div class="setting-desc">Manage user roles and permissions</div></div></div>
+      <div class="setting-card"><div class="setting-icon" style="background:#fff3e6;">🔁</div><div><div class="setting-name">Workflow Configuration</div><div class="setting-desc">Configure approval workflows</div></div></div>
+      <div class="setting-card"><div class="setting-icon" style="background:#e6f5ec;">🎓</div><div><div class="setting-name">Learning Settings</div><div class="setting-desc">LMS configuration and catalogs</div></div></div>
+      <div class="setting-card"><div class="setting-icon" style="background:#f5f0ff;">📊</div><div><div class="setting-name">Performance Cycle Setup</div><div class="setting-desc">Define review periods and forms</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SAP FOOTER -->
+<footer class="sap-footer">
+  <div style="margin-bottom:12px;"><div class="sap-logo-box">SAP</div></div>
+  <div style="font-size:16px;font-weight:600;color:#ccc;margin-bottom:6px;">SuccessFactors</div>
+  <div class="footer-tagline">Enterprise HCM Platform Simulator</div>
+  <div class="footer-disclaimer">Inspired by SAP SuccessFactors · Designed for demonstration, learning, and portfolio purposes.</div>
+</footer>
+
+<!-- SAP TALENT MODALS -->
+<div class="tm-modal-overlay" id="tmModalOverlay" onclick="closeTmModal(event)">
+  <div class="tm-modal" id="tmModal">
+    <div class="tm-modal-header">
+      <div class="tm-modal-title-row">
+        <div class="tm-modal-icon" id="tmModalIcon"></div>
+        <div><div class="tm-modal-title" id="tmModalTitle"></div><div class="tm-modal-subtitle" id="tmModalSubtitle"></div></div>
+      </div>
+      <button class="tm-modal-close" onclick="closeTmModal()">✕</button>
+    </div>
+    <div class="tm-modal-body" id="tmModalBody"></div>
+  </div>
+</div>
+
+</div><!-- end #platform-sap -->
+
+
+<!-- ══════════════════════════════════════════════════════════
+     ORACLE HCM CLOUD PLATFORM
+════════════════════════════════════════════════════════════ -->
+<div id="platform-oracle" class="platform-wrap">
+
+<!-- ORACLE TOP HEADER -->
+<header class="oci-header" id="oci-top">
+  <button class="oci-hamburger" id="ociHamburger" onclick="ociOpenNav()" aria-label="Open navigation">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="oci-logo">ORACLE</div>
+</header>
+
+<!-- ORACLE SIDE DRAWER -->
+<div class="oci-nav-overlay" id="ociNavOverlay" onclick="ociCloseNav()"></div>
+<nav class="oci-side-nav" id="ociSideNav">
+  <div class="oci-side-nav-header">
+    <div class="oci-side-nav-logo">ORACLE</div>
+    <button class="oci-side-nav-close" onclick="ociCloseNav()">✕</button>
+  </div>
+  <div class="oci-side-nav-links">
+    <div class="oci-side-nav-label">Modules</div>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-top')"><span class="oci-nav-icon">🏠</span><span class="oci-nav-label">Dashboard</span></button>
+    <hr class="oci-side-divider"/>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-dashboard')"><span class="oci-nav-icon">📊</span><span class="oci-nav-label">Dashboard</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-corehr')"><span class="oci-nav-icon">👤</span><span class="oci-nav-label">Core HR</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-talent')"><span class="oci-nav-icon">🎯</span><span class="oci-nav-label">Talent Management</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-performance')"><span class="oci-nav-icon">📈</span><span class="oci-nav-label">Performance</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-learning')"><span class="oci-nav-icon">🎓</span><span class="oci-nav-label">Learning</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-recruitment')"><span class="oci-nav-icon">🧾</span><span class="oci-nav-label">Recruitment</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-analytics')"><span class="oci-nav-icon">📊</span><span class="oci-nav-label">Analytics</span></button>
+    <button class="oci-side-nav-link" onclick="ociNavTo('oci-settings')"><span class="oci-nav-icon">⚙️</span><span class="oci-nav-label">Settings</span></button>
+  </div>
+</nav>
+
+<!-- ORACLE BREADCRUMB -->
+<div class="oci-breadcrumb">
+  <a href="#">Applications</a>
+  <span class="oci-breadcrumb-sep">›</span>
+  <span>Oracle HCM Cloud</span>
+</div>
+
+<!-- ORACLE HERO SECTION -->
+<section style="background:#fff; border-bottom:1px solid var(--oci-border);">
+  <div class="oci-hero">
+    <div class="oci-hero-left">
+      <div class="oci-hero-eyebrow">Oracle HCM Cloud</div>
+      <h1 class="oci-hero-title">Enterprise Human Capital Management Platform</h1>
+      <span class="oci-hero-accent"></span>
+      <p class="oci-hero-desc">Drive smarter workforce decisions with AI-powered HR, talent management, and real-time analytics.</p>
+      <div class="oci-hero-cta">
+        <button class="oci-btn-primary" onclick="ociNavTo('oci-dashboard')">Explore Platform</button>
+        <button class="oci-btn-outline" onclick="ociNavTo('oci-talent')">View Modules</button>
+      </div>
+
+      <!-- Platform Switcher in Hero -->
+      <div class="oci-hero-switcher">
+        <div class="oci-hero-switcher-label">You are currently exploring <strong>Oracle HCM Cloud</strong></div>
+        <div class="oci-hero-switcher-title">Switch Platform</div>
+        <div class="oci-hero-switcher-cards">
+          <button class="oci-sw-card" onclick="switchPlatform('sap')">
+            <div class="oci-sw-logo" style="background:#0070f2;">SF</div>
+            <div class="oci-sw-body">
+              <span>🟥 Switch to SAP SuccessFactors</span>
+              <span class="oci-sw-sub">Talent and experience management platform</span>
+            </div>
+          </button>
+          <button class="oci-sw-card" onclick="alert('Workday simulation coming soon!')">
+            <div class="oci-sw-logo" style="background:#0075db;">W</div>
+            <div class="oci-sw-body">
+              <span>🔵 Switch to Workday</span>
+              <span class="oci-sw-sub">Enterprise human capital management</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Mockup Image -->
+    <div class="oci-hero-visual-wrap">
+      <div class="oci-hero-mockup">
+        <div class="oci-mockup-topbar">
+          <div class="oci-mockup-dots"><span></span><span></span><span></span></div>
+          <div class="oci-mockup-url">oracle.com/hcm-cloud</div>
+        </div>
+        <div class="oci-mockup-body">
+          <div class="oci-mockup-sidebar">
+            <div class="oci-mockup-nav-item active">📊 Dashboard</div>
+            <div class="oci-mockup-nav-item">👤 Core HR</div>
+            <div class="oci-mockup-nav-item">🎯 Talent</div>
+            <div class="oci-mockup-nav-item">📈 Performance</div>
+            <div class="oci-mockup-nav-item">🎓 Learning</div>
+            <div class="oci-mockup-nav-item">🧾 Recruit</div>
+            <div class="oci-mockup-nav-item">📊 Analytics</div>
+          </div>
+          <div class="oci-mockup-content">
+            <div class="oci-mockup-heading">Oracle HCM Dashboard</div>
+            <div class="oci-mockup-metrics">
+              <div class="oci-mockup-metric"><div class="oci-mockup-metric-val">3,120</div><div class="oci-mockup-metric-lbl">Employees</div></div>
+              <div class="oci-mockup-metric"><div class="oci-mockup-metric-val">87%</div><div class="oci-mockup-metric-lbl">Productivity</div></div>
+              <div class="oci-mockup-metric"><div class="oci-mockup-metric-val">2.8%</div><div class="oci-mockup-metric-lbl">Attrition</div></div>
+              <div class="oci-mockup-metric"><div class="oci-mockup-metric-val">42</div><div class="oci-mockup-metric-lbl">Open Roles</div></div>
+            </div>
+            <div class="oci-mockup-chart-row">
+              <div class="oci-mockup-chart">
+                <div class="oci-mockup-chart-title">Workforce Trend</div>
+                <div class="oci-mockup-bars">
+                  <div class="oci-mockup-bar" style="height:40%;"></div>
+                  <div class="oci-mockup-bar" style="height:55%;"></div>
+                  <div class="oci-mockup-bar" style="height:50%;"></div>
+                  <div class="oci-mockup-bar" style="height:72%;"></div>
+                  <div class="oci-mockup-bar" style="height:65%;"></div>
+                  <div class="oci-mockup-bar" style="height:88%;"></div>
+                </div>
+              </div>
+              <div class="oci-mockup-chart">
+                <div class="oci-mockup-chart-title">Performance</div>
+                <div class="oci-mockup-bars">
+                  <div class="oci-mockup-bar" style="height:60%;background:#1e7e34;"></div>
+                  <div class="oci-mockup-bar" style="height:80%;background:#1e7e34;"></div>
+                  <div class="oci-mockup-bar" style="height:70%;background:#1e7e34;"></div>
+                  <div class="oci-mockup-bar" style="height:92%;background:#1e7e34;"></div>
+                  <div class="oci-mockup-bar" style="height:75%;background:#1e7e34;"></div>
+                  <div class="oci-mockup-bar" style="height:95%;background:#1e7e34;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="oci-mockup-table-head">
+              <span>Employee</span><span>Role</span><span>Status</span>
+            </div>
+            <div class="oci-mockup-table-row"><span>Amara Osei</span><span>HR Business Partner</span><span class="oci-mockup-pill">Active</span></div>
+            <div class="oci-mockup-table-row"><span>James Okonkwo</span><span>Analytics Lead</span><span class="oci-mockup-pill">Active</span></div>
+            <div class="oci-mockup-table-row"><span>Priya Rao</span><span>Talent Manager</span><span class="oci-mockup-pill">Active</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ORACLE VALUE PROPOSITION -->
+<section class="oci-section oci-value-section">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">🌟 Value Proposition</div>
+    <div class="oci-section-title">Transform Your Workforce with Intelligent HR</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Oracle HCM Cloud unifies HR, talent, and workforce analytics into a single cloud platform, enabling organizations to make faster, data-driven decisions at scale.</div>
+    <div class="oci-value-grid">
+      <div class="oci-value-card">
+        <div class="oci-value-icon">🤖</div>
+        <div class="oci-value-title">AI-Driven Insights</div>
+        <div class="oci-value-desc">Leverage machine learning to predict workforce trends, identify flight risks, and recommend personalized career paths.</div>
+      </div>
+      <div class="oci-value-card">
+        <div class="oci-value-icon">☁️</div>
+        <div class="oci-value-title">Unified Cloud Platform</div>
+        <div class="oci-value-desc">One platform for HR, payroll, talent, and analytics — eliminating data silos and enabling seamless employee experiences.</div>
+      </div>
+      <div class="oci-value-card">
+        <div class="oci-value-icon">🌍</div>
+        <div class="oci-value-title">Global HR &amp; Compliance</div>
+        <div class="oci-value-desc">Support for 200+ countries with built-in compliance, multi-currency payroll, and localised regulatory requirements.</div>
+      </div>
+      <div class="oci-value-card">
+        <div class="oci-value-icon">📊</div>
+        <div class="oci-value-title">Real-Time Analytics</div>
+        <div class="oci-value-desc">Actionable workforce analytics and reporting dashboards that empower HR leaders to make decisions backed by data.</div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE KEY HIGHLIGHTS -->
+<section class="oci-section">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">🚀 Key Highlights</div>
+    <div class="oci-section-title">Why Oracle HCM Cloud</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-highlights-list">
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">AI-driven workforce insights that surface recommendations proactively</div></div>
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">Unified employee lifecycle management from hire to retire</div></div>
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">Real-time analytics and reporting across all HR domains</div></div>
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">Scalable enterprise cloud infrastructure with 99.9% uptime SLA</div></div>
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">Advanced talent and performance tracking with continuous feedback</div></div>
+      <div class="oci-highlight-item"><div class="oci-highlight-check">✓</div><div class="oci-highlight-text">Global HR and compliance support across 200+ countries and regions</div></div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE DASHBOARD -->
+<section id="oci-dashboard" class="oci-section oci-dash-bg">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">📊 Dashboard</div>
+    <div class="oci-section-title">Oracle HCM Dashboard</div>
+    <span class="oci-section-accent"></span>
+    <div style="font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Key Metrics</div>
+    <div class="oci-metric-grid">
+      <div class="oci-metric-card">
+        <div class="oci-metric-label">Total Employees</div>
+        <div class="oci-metric-value">3,120</div>
+        <span class="oci-metric-badge oci-badge-green">↑ 3.8%</span>
+      </div>
+      <div class="oci-metric-card">
+        <div class="oci-metric-label">Active Employees</div>
+        <div class="oci-metric-value">2,980</div>
+        <span class="oci-metric-badge oci-badge-blue">95.5%</span>
+      </div>
+      <div class="oci-metric-card">
+        <div class="oci-metric-label">Open Positions</div>
+        <div class="oci-metric-value">42</div>
+        <span class="oci-metric-badge oci-badge-orange">Hiring</span>
+      </div>
+      <div class="oci-metric-card">
+        <div class="oci-metric-label">Attrition Rate</div>
+        <div class="oci-metric-value">2.8%</div>
+        <span class="oci-metric-badge oci-badge-green">↓ 0.4%</span>
+      </div>
+      <div class="oci-metric-card">
+        <div class="oci-metric-label">Productivity Score</div>
+        <div class="oci-metric-value">87%</div>
+        <span class="oci-metric-badge oci-badge-green">↑ 5%</span>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Insights</div>
+    <div class="oci-insights-grid">
+      <div class="oci-insight-card">
+        <div class="oci-insight-icon">📊</div>
+        <div class="oci-insight-name">Workforce Analytics Overview</div>
+        <div class="oci-insight-bar-wrap"><div class="oci-insight-bar" style="width:87%;"></div></div>
+      </div>
+      <div class="oci-insight-card">
+        <div class="oci-insight-icon">📉</div>
+        <div class="oci-insight-name">Attrition Trends</div>
+        <div class="oci-insight-bar-wrap"><div class="oci-insight-bar" style="width:28%;background:var(--oci-orange);"></div></div>
+      </div>
+      <div class="oci-insight-card">
+        <div class="oci-insight-icon">🧾</div>
+        <div class="oci-insight-name">Hiring Pipeline Status</div>
+        <div class="oci-insight-bar-wrap"><div class="oci-insight-bar" style="width:62%;background:var(--oci-blue);"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE CORE HR -->
+<section id="oci-corehr" class="oci-section">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">👤 Core HR</div>
+    <div class="oci-section-title">Core HR</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Manage employee data and organizational structure across your enterprise.</div>
+    <div class="oci-form-grid">
+      <div class="oci-form-field">
+        <label class="oci-form-label">Employee ID</label>
+        <input class="oci-form-input" type="text" value="OCI-20341" readonly style="background:#f0f0f0;color:#888;cursor:not-allowed;"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Full Name</label>
+        <input class="oci-form-input" type="text" value="Amara Osei" id="ociName"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Department</label>
+        <input class="oci-form-input" type="text" value="Human Resources" id="ociDept"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Job Role</label>
+        <input class="oci-form-input" type="text" value="Senior HR Business Partner" id="ociRole"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Manager</label>
+        <input class="oci-form-input" type="text" value="Sarah Williams" id="ociMgr"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Location</label>
+        <input class="oci-form-input" type="text" value="Austin, TX, USA" id="ociLoc"/>
+      </div>
+      <div class="oci-form-field">
+        <label class="oci-form-label">Employment Status</label>
+        <select class="oci-form-input" id="ociStatus">
+          <option value="Full-Time Active" selected>Full-Time Active</option>
+          <option value="Part-Time Active">Part-Time Active</option>
+          <option value="On Leave">On Leave</option>
+          <option value="Terminated">Terminated</option>
+          <option value="Contractor">Contractor</option>
+        </select>
+      </div>
+      <div class="oci-form-field" style="align-items:flex-end;">
+        <button class="oci-btn-primary" style="width:100%;padding:10px;" onclick="ociSaveEmployee()">Save Record</button>
+      </div>
+    </div>
+    <div id="ociSaveResult" style="display:none;margin-top:20px;"></div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE TALENT MANAGEMENT -->
+<section id="oci-talent" class="oci-section" style="background:var(--oci-bg-sec);">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">🎯 Talent Management</div>
+    <div class="oci-section-title">Talent Management</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Enhance employee growth and retention through intelligent talent strategies.</div>
+    <div class="oci-modules-grid">
+      <div class="oci-module-card" onclick="ociOpenModal('careerDev')">
+        <div class="oci-module-icon-row"><div class="oci-module-icon">🚀</div><div class="oci-module-title">Career Development</div></div>
+        <div class="oci-module-desc">Build personalised career paths aligned with employee goals and business objectives.</div>
+        <div class="oci-module-features">
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Individual Development Plans</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>AI-powered career recommendations</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Mentorship matching</div>
+        </div>
+        <div class="oci-module-link">Click to explore →</div>
+      </div>
+      <div class="oci-module-card" onclick="ociOpenModal('succession')">
+        <div class="oci-module-icon-row"><div class="oci-module-icon">🏆</div><div class="oci-module-title">Succession Planning</div></div>
+        <div class="oci-module-desc">Identify future leaders and build a deep bench of ready successors for critical roles.</div>
+        <div class="oci-module-features">
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>10 key roles mapped</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>28 successors identified</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Risk assessment dashboard</div>
+        </div>
+        <div class="oci-module-link">Click to explore →</div>
+      </div>
+      <div class="oci-module-card" onclick="ociOpenModal('talentReview')">
+        <div class="oci-module-icon-row"><div class="oci-module-icon">💎</div><div class="oci-module-title">Talent Review</div></div>
+        <div class="oci-module-desc">Conduct calibration sessions and 9-box talent reviews to evaluate and rank employees.</div>
+        <div class="oci-module-features">
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>9-box grid calibration</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Potential assessment</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Talent segmentation</div>
+        </div>
+        <div class="oci-module-link">Click to explore →</div>
+      </div>
+      <div class="oci-module-card" onclick="ociOpenModal('mobility')">
+        <div class="oci-module-icon-row"><div class="oci-module-icon">🔄</div><div class="oci-module-title">Internal Mobility</div></div>
+        <div class="oci-module-desc">Enable employees to discover and apply for opportunities within the organization.</div>
+        <div class="oci-module-features">
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Internal job marketplace</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Gig and project assignments</div>
+          <div class="oci-module-feat"><div class="oci-feat-check">✓</div>Skill-based matching</div>
+        </div>
+        <div class="oci-module-link">Click to explore →</div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE PERFORMANCE MANAGEMENT -->
+<section id="oci-performance" class="oci-section">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">📈 Performance</div>
+    <div class="oci-section-title">Performance Management</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Monitor employee performance and align goals with organizational priorities.</div>
+    <div class="oci-tabs-row">
+      <button class="oci-tab-btn active" onclick="ociSwitchTab(this,'oci-goals-tab')">Goal Setting</button>
+      <button class="oci-tab-btn" onclick="ociSwitchTab(this,'oci-reviews-tab')">Performance Reviews</button>
+      <button class="oci-tab-btn" onclick="ociSwitchTab(this,'oci-feedback-tab')">Continuous Feedback</button>
+      <button class="oci-tab-btn" onclick="ociSwitchTab(this,'oci-ratings-tab')">Ratings &amp; Evaluation</button>
+    </div>
+    <div id="oci-goals-tab" class="oci-tab-panel active">
+      <table class="oci-perf-table">
+        <thead><tr><th>Goal</th><th>Owner</th><th>Due Date</th><th>Progress</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Reduce attrition rate to below 3%</td><td>Amara Osei</td><td>Dec 31, 2026</td><td><div class="oci-progress-bar" style="width:110px;"><div class="oci-progress-fill" style="width:72%;"></div></div></td><td><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">On Track</span></td></tr>
+          <tr><td>Launch AI-powered HR assistant</td><td>Sarah Williams</td><td>Jun 30, 2026</td><td><div class="oci-progress-bar" style="width:110px;"><div class="oci-progress-fill" style="width:55%;"></div></div></td><td><span class="oci-status-pill" style="background:var(--oci-blue-light);color:var(--oci-blue);">In Progress</span></td></tr>
+          <tr><td>Achieve 90%+ productivity score</td><td>James Okonkwo</td><td>Sep 30, 2026</td><td><div class="oci-progress-bar" style="width:110px;"><div class="oci-progress-fill" style="width:87%;"></div></div></td><td><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">On Track</span></td></tr>
+          <tr><td>Complete global HR data migration</td><td>Priya Rao</td><td>Apr 30, 2026</td><td><div class="oci-progress-bar" style="width:110px;"><div class="oci-progress-fill" style="width:25%;background:var(--oci-orange);"></div></div></td><td><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">At Risk</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="oci-reviews-tab" class="oci-tab-panel">
+      <table class="oci-perf-table">
+        <thead><tr><th>Employee</th><th>Reviewer</th><th>Cycle</th><th>Rating</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Amara Osei</td><td>Sarah Williams</td><td>Q1 2026</td><td style="color:#f0a500;">★★★★★ 5.0</td><td><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Completed</span></td></tr>
+          <tr><td>James Okonkwo</td><td>Amara Osei</td><td>Q1 2026</td><td style="color:#f0a500;">★★★★☆ 4.2</td><td><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">In Progress</span></td></tr>
+          <tr><td>Priya Rao</td><td>David Chen</td><td>Q1 2026</td><td style="color:#f0a500;">★★★★★ 4.8</td><td><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Completed</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="oci-feedback-tab" class="oci-tab-panel">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid var(--oci-border);border-radius:6px;padding:14px 16px;">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--oci-red);flex-shrink:0;margin-top:4px;"></div>
+          <div><div style="font-size:14px;color:var(--oci-text);"><strong>Amara Osei</strong> received peer feedback: "Exceptional leadership during the Q1 headcount planning cycle."</div><div style="font-size:12px;color:#aaa;margin-top:2px;">Today at 10:30 AM</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid var(--oci-border);border-radius:6px;padding:14px 16px;">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--oci-green);flex-shrink:0;margin-top:4px;"></div>
+          <div><div style="font-size:14px;color:var(--oci-text);"><strong>Sarah Williams</strong> praised James Okonkwo: "Delivered the analytics dashboard ahead of schedule."</div><div style="font-size:12px;color:#aaa;margin-top:2px;">Yesterday at 2:15 PM</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="oci-ratings-tab" class="oci-tab-panel">
+      <div class="oci-metric-grid">
+        <div class="oci-metric-card"><div class="oci-metric-label">Average Rating</div><div class="oci-metric-value">4.4</div><span class="oci-metric-badge oci-badge-green">↑ 0.4</span></div>
+        <div class="oci-metric-card"><div class="oci-metric-label">Reviews Complete</div><div class="oci-metric-value">91%</div><span class="oci-metric-badge oci-badge-blue">On Track</span></div>
+        <div class="oci-metric-card"><div class="oci-metric-label">Top Performers</div><div class="oci-metric-value">24%</div><span class="oci-metric-badge oci-badge-green">Outstanding</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE LEARNING -->
+<section id="oci-learning" class="oci-section" style="background:var(--oci-bg-sec);">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">🎓 Learning</div>
+    <div class="oci-section-title">Learning</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Support employee development with targeted training programs and certifications.</div>
+    <div class="oci-course-grid">
+
+      <!-- Course 1: Oracle HR Foundations -->
+      <div class="oci-course-card">
+        <div class="oci-course-thumb" style="background:linear-gradient(135deg,#fef0ee 0%,#fddbd6 100%);">
+          <svg class="oci-thumb-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+            <!-- Background circles -->
+            <circle cx="200" cy="20" r="40" fill="#c74634" opacity="0.08"/>
+            <circle cx="20" cy="90" r="30" fill="#c74634" opacity="0.06"/>
+            <!-- People icons - org chart style -->
+            <!-- Top person -->
+            <circle cx="120" cy="26" r="12" fill="#c74634" opacity="0.85"/>
+            <rect x="108" y="40" width="24" height="16" rx="8" fill="#c74634" opacity="0.85"/>
+            <!-- Left person -->
+            <circle cx="72" cy="72" r="10" fill="#e8735a" opacity="0.85"/>
+            <rect x="62" y="84" width="20" height="13" rx="6" fill="#e8735a" opacity="0.85"/>
+            <!-- Right person -->
+            <circle cx="168" cy="72" r="10" fill="#e8735a" opacity="0.85"/>
+            <rect x="158" y="84" width="20" height="13" rx="6" fill="#e8735a" opacity="0.85"/>
+            <!-- Center person -->
+            <circle cx="120" cy="72" r="10" fill="#9e2a1c" opacity="0.85"/>
+            <rect x="110" y="84" width="20" height="13" rx="6" fill="#9e2a1c" opacity="0.85"/>
+            <!-- Connecting lines -->
+            <line x1="120" y1="56" x2="120" y2="62" stroke="#c74634" stroke-width="1.5" opacity="0.5"/>
+            <line x1="120" y1="62" x2="72" y2="62" stroke="#c74634" stroke-width="1.5" opacity="0.5"/>
+            <line x1="120" y1="62" x2="168" y2="62" stroke="#c74634" stroke-width="1.5" opacity="0.5"/>
+            <line x1="72" y1="62" x2="72" y2="62" stroke="#c74634" stroke-width="1.5" opacity="0.5"/>
+            <!-- HR label -->
+            <rect x="8" y="8" width="28" height="14" rx="3" fill="#c74634" opacity="0.9"/>
+            <text x="22" y="18" font-family="Arial" font-size="7" font-weight="700" fill="white" text-anchor="middle">HR</text>
+          </svg>
+          <span class="oci-thumb-badge" style="background:#c74634;color:#fff;">Module 1</span>
+        </div>
+        <div class="oci-course-body">
+          <div class="oci-course-title">Oracle HR Foundations</div>
+          <div class="oci-course-status">In Progress • 65% complete</div>
+          <div class="oci-progress-bar"><div class="oci-progress-fill" style="width:65%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Course 2: Workforce Analytics Mastery -->
+      <div class="oci-course-card">
+        <div class="oci-course-thumb" style="background:linear-gradient(135deg,#e5f0fb 0%,#c8dff7 100%);">
+          <svg class="oci-thumb-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+            <!-- Background -->
+            <circle cx="210" cy="15" r="35" fill="#0066cc" opacity="0.07"/>
+            <!-- Grid lines -->
+            <line x1="30" y1="88" x2="210" y2="88" stroke="#0066cc" stroke-width="1" opacity="0.2"/>
+            <line x1="30" y1="70" x2="210" y2="70" stroke="#0066cc" stroke-width="0.5" opacity="0.15" stroke-dasharray="3,3"/>
+            <line x1="30" y1="52" x2="210" y2="52" stroke="#0066cc" stroke-width="0.5" opacity="0.15" stroke-dasharray="3,3"/>
+            <line x1="30" y1="34" x2="210" y2="34" stroke="#0066cc" stroke-width="0.5" opacity="0.15" stroke-dasharray="3,3"/>
+            <!-- Bar chart -->
+            <rect x="42"  y="62" width="18" height="26" rx="2" fill="#0066cc" opacity="0.5"/>
+            <rect x="70"  y="46" width="18" height="42" rx="2" fill="#0066cc" opacity="0.6"/>
+            <rect x="98"  y="54" width="18" height="34" rx="2" fill="#0066cc" opacity="0.7"/>
+            <rect x="126" y="38" width="18" height="50" rx="2" fill="#0066cc" opacity="0.8"/>
+            <rect x="154" y="30" width="18" height="58" rx="2" fill="#0066cc" opacity="0.9"/>
+            <rect x="182" y="20" width="18" height="68" rx="2" fill="#0066cc"/>
+            <!-- Line chart overlay -->
+            <polyline points="51,60 79,44 107,52 135,36 163,28 191,18" fill="none" stroke="#e85d04" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="51"  cy="60" r="3" fill="#e85d04"/>
+            <circle cx="79"  cy="44" r="3" fill="#e85d04"/>
+            <circle cx="107" cy="52" r="3" fill="#e85d04"/>
+            <circle cx="135" cy="36" r="3" fill="#e85d04"/>
+            <circle cx="163" cy="28" r="3" fill="#e85d04"/>
+            <circle cx="191" cy="18" r="3" fill="#e85d04"/>
+            <!-- Label -->
+            <rect x="8" y="8" width="46" height="14" rx="3" fill="#0066cc" opacity="0.9"/>
+            <text x="31" y="18" font-family="Arial" font-size="7" font-weight="700" fill="white" text-anchor="middle">ANALYTICS</text>
+          </svg>
+          <span class="oci-thumb-badge" style="background:#0066cc;color:#fff;">Module 2</span>
+        </div>
+        <div class="oci-course-body">
+          <div class="oci-course-title">Workforce Analytics Mastery</div>
+          <div class="oci-course-status">Not Started</div>
+          <div class="oci-progress-bar"><div class="oci-progress-fill" style="width:0%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Course 3: HCM Cloud Certification -->
+      <div class="oci-course-card">
+        <div class="oci-course-thumb" style="background:linear-gradient(135deg,#e8f5ec 0%,#c3e8cc 100%);">
+          <svg class="oci-thumb-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+            <!-- Background glow -->
+            <circle cx="120" cy="55" r="50" fill="#1e7e34" opacity="0.07"/>
+            <!-- Certificate body -->
+            <rect x="55" y="14" width="130" height="82" rx="5" fill="white" opacity="0.85"/>
+            <rect x="55" y="14" width="130" height="6" rx="3" fill="#1e7e34" opacity="0.7"/>
+            <!-- Certificate lines -->
+            <rect x="70" y="30" width="100" height="4" rx="2" fill="#1e7e34" opacity="0.3"/>
+            <rect x="80" y="40" width="80" height="3" rx="2" fill="#ccc" opacity="0.6"/>
+            <rect x="85" y="50" width="70" height="3" rx="2" fill="#ccc" opacity="0.6"/>
+            <!-- Badge/seal -->
+            <circle cx="120" cy="74" r="16" fill="#1e7e34" opacity="0.9"/>
+            <circle cx="120" cy="74" r="12" fill="none" stroke="white" stroke-width="1.5" opacity="0.5"/>
+            <!-- Star -->
+            <text x="120" y="79" font-family="Arial" font-size="12" fill="white" text-anchor="middle">★</text>
+            <!-- Checkmark ribbon at top-right -->
+            <circle cx="172" cy="20" r="10" fill="#1e7e34" opacity="0.9"/>
+            <polyline points="167,20 170,23 177,16" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Label -->
+            <rect x="8" y="8" width="36" height="14" rx="3" fill="#1e7e34" opacity="0.9"/>
+            <text x="26" y="18" font-family="Arial" font-size="7" font-weight="700" fill="white" text-anchor="middle">CERT</text>
+          </svg>
+          <span class="oci-thumb-badge" style="background:#1e7e34;color:#fff;">Completed ✓</span>
+        </div>
+        <div class="oci-course-body">
+          <div class="oci-course-title">HCM Cloud Certification</div>
+          <div class="oci-course-status">Completed ✓</div>
+          <div class="oci-progress-bar"><div class="oci-progress-fill" style="width:100%;background:#1e7e34;"></div></div>
+        </div>
+      </div>
+
+      <!-- Course 4: AI in HR Leadership -->
+      <div class="oci-course-card">
+        <div class="oci-course-thumb" style="background:linear-gradient(135deg,#f0eaff 0%,#ddd0f8 100%);">
+          <svg class="oci-thumb-svg" viewBox="0 0 240 110" xmlns="http://www.w3.org/2000/svg">
+            <!-- Background -->
+            <circle cx="200" cy="20" r="40" fill="#6b21a8" opacity="0.07"/>
+            <!-- Brain/AI network nodes -->
+            <!-- Central node -->
+            <circle cx="120" cy="55" r="14" fill="#6b21a8" opacity="0.85"/>
+            <text x="120" y="60" font-family="Arial" font-size="11" fill="white" text-anchor="middle" font-weight="700">AI</text>
+            <!-- Outer nodes -->
+            <circle cx="65"  cy="30" r="9" fill="#9333ea" opacity="0.75"/>
+            <circle cx="175" cy="30" r="9" fill="#9333ea" opacity="0.75"/>
+            <circle cx="55"  cy="75" r="9" fill="#9333ea" opacity="0.75"/>
+            <circle cx="185" cy="75" r="9" fill="#9333ea" opacity="0.75"/>
+            <circle cx="120" cy="18" r="8" fill="#a855f7" opacity="0.8"/>
+            <circle cx="120" cy="92" r="8" fill="#a855f7" opacity="0.8"/>
+            <!-- Node icons -->
+            <text x="65"  y="34"  font-family="Arial" font-size="8" fill="white" text-anchor="middle">👤</text>
+            <text x="175" y="34"  font-family="Arial" font-size="8" fill="white" text-anchor="middle">📊</text>
+            <text x="55"  y="79"  font-family="Arial" font-size="8" fill="white" text-anchor="middle">🎯</text>
+            <text x="185" y="79"  font-family="Arial" font-size="8" fill="white" text-anchor="middle">📈</text>
+            <!-- Connecting lines -->
+            <line x1="106" y1="47" x2="72"  y2="37"  stroke="#9333ea" stroke-width="1.5" opacity="0.4"/>
+            <line x1="134" y1="47" x2="168" y2="37"  stroke="#9333ea" stroke-width="1.5" opacity="0.4"/>
+            <line x1="107" y1="63" x2="63"  y2="68"  stroke="#9333ea" stroke-width="1.5" opacity="0.4"/>
+            <line x1="133" y1="63" x2="177" y2="68"  stroke="#9333ea" stroke-width="1.5" opacity="0.4"/>
+            <line x1="120" y1="41" x2="120" y2="26"  stroke="#a855f7" stroke-width="1.5" opacity="0.4"/>
+            <line x1="120" y1="69" x2="120" y2="84"  stroke="#a855f7" stroke-width="1.5" opacity="0.4"/>
+            <!-- Pulse rings -->
+            <circle cx="120" cy="55" r="20" fill="none" stroke="#6b21a8" stroke-width="1" opacity="0.2"/>
+            <circle cx="120" cy="55" r="28" fill="none" stroke="#6b21a8" stroke-width="0.5" opacity="0.12"/>
+            <!-- Label -->
+            <rect x="8" y="8" width="22" height="14" rx="3" fill="#6b21a8" opacity="0.9"/>
+            <text x="19" y="18" font-family="Arial" font-size="7" font-weight="700" fill="white" text-anchor="middle">AI</text>
+          </svg>
+          <span class="oci-thumb-badge" style="background:#6b21a8;color:#fff;">Module 4</span>
+        </div>
+        <div class="oci-course-body">
+          <div class="oci-course-title">AI in HR Leadership</div>
+          <div class="oci-course-status">In Progress • 38% complete</div>
+          <div class="oci-progress-bar"><div class="oci-progress-fill" style="width:38%;background:#6b21a8;"></div></div>
+        </div>
+      </div>
+
+    </div>
+    <div style="margin-top:24px;">
+      <div style="font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Learning Progress by Department</div>
+      <div class="oci-progress-row"><span class="oci-progress-label">Human Resources</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:82%;"></div></div><span class="oci-progress-pct">82%</span></div>
+      <div class="oci-progress-row"><span class="oci-progress-label">Engineering</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:67%;"></div></div><span class="oci-progress-pct">67%</span></div>
+      <div class="oci-progress-row"><span class="oci-progress-label">Finance</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:74%;"></div></div><span class="oci-progress-pct">74%</span></div>
+      <div class="oci-progress-row"><span class="oci-progress-label">Operations</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:59%;"></div></div><span class="oci-progress-pct">59%</span></div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE RECRUITMENT -->
+<section id="oci-recruitment" class="oci-section">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">🧾 Recruitment</div>
+    <div class="oci-section-title">Recruitment</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Manage the full hiring lifecycle from application to offer and beyond.</div>
+    <div class="oci-pipeline-row">
+      <div class="oci-pipeline-stage"><div class="oci-pipeline-name">Applied</div><div class="oci-pipeline-count">198</div></div>
+      <div class="oci-pipeline-stage"><div class="oci-pipeline-name">Screening</div><div class="oci-pipeline-count">86</div></div>
+      <div class="oci-pipeline-stage"><div class="oci-pipeline-name">Interview</div><div class="oci-pipeline-count">34</div></div>
+      <div class="oci-pipeline-stage"><div class="oci-pipeline-name">Offer</div><div class="oci-pipeline-count">12</div></div>
+      <div class="oci-pipeline-stage"><div class="oci-pipeline-name">Hired</div><div class="oci-pipeline-count">7</div></div>
+    </div>
+    <div style="margin-top:28px;">
+      <div style="font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Active Candidates</div>
+      <table class="oci-perf-table">
+        <thead><tr><th>Candidate Name</th><th>Position</th><th>Status</th><th>Recruiter</th></tr></thead>
+        <tbody>
+          <tr><td>Michael Chen</td><td>Senior HR Analyst</td><td><span class="oci-status-pill" style="background:var(--oci-blue-light);color:var(--oci-blue);">Interview</span></td><td>Priya Rao</td></tr>
+          <tr><td>Fatima Al-Rashid</td><td>Workforce Analytics Lead</td><td><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">Screening</span></td><td>James Okonkwo</td></tr>
+          <tr><td>David Obi</td><td>HR Business Partner</td><td><span class="oci-status-pill" style="background:var(--oci-red-light);color:var(--oci-red);">Offer</span></td><td>Amara Osei</td></tr>
+          <tr><td>Lin Wei</td><td>Talent Acquisition Specialist</td><td><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Hired</span></td><td>Sarah Williams</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE ANALYTICS -->
+<section id="oci-analytics" class="oci-section oci-dash-bg">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">📊 Analytics</div>
+    <div class="oci-section-title">Workforce Analytics &amp; Insights</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Leverage AI-driven insights for smarter, faster workforce decision-making.</div>
+    <div class="oci-analytics-grid">
+      <div class="oci-report-card">
+        <div class="oci-report-title">Workforce Trends Report</div>
+        <div class="oci-report-desc">Headcount and growth over 12 months</div>
+        <div class="oci-bar-chart">
+          <div class="oci-bar-col" style="height:40%;background:var(--oci-red);opacity:0.5;"></div>
+          <div class="oci-bar-col" style="height:55%;background:var(--oci-red);opacity:0.6;"></div>
+          <div class="oci-bar-col" style="height:48%;background:var(--oci-red);opacity:0.7;"></div>
+          <div class="oci-bar-col" style="height:70%;background:var(--oci-red);opacity:0.8;"></div>
+          <div class="oci-bar-col" style="height:62%;background:var(--oci-red);opacity:0.9;"></div>
+          <div class="oci-bar-col" style="height:88%;background:var(--oci-red);"></div>
+        </div>
+      </div>
+      <div class="oci-report-card">
+        <div class="oci-report-title">Attrition Analysis</div>
+        <div class="oci-report-desc">Voluntary and involuntary turnover</div>
+        <div class="oci-bar-chart">
+          <div class="oci-bar-col" style="height:32%;background:var(--oci-orange);opacity:0.6;"></div>
+          <div class="oci-bar-col" style="height:28%;background:var(--oci-orange);opacity:0.7;"></div>
+          <div class="oci-bar-col" style="height:45%;background:var(--oci-orange);opacity:0.8;"></div>
+          <div class="oci-bar-col" style="height:35%;background:var(--oci-orange);opacity:0.9;"></div>
+          <div class="oci-bar-col" style="height:28%;background:var(--oci-orange);"></div>
+          <div class="oci-bar-col" style="height:22%;background:var(--oci-orange);"></div>
+        </div>
+      </div>
+      <div class="oci-report-card">
+        <div class="oci-report-title">Performance Insights</div>
+        <div class="oci-report-desc">Rating distribution and goal completion</div>
+        <div class="oci-bar-chart">
+          <div class="oci-bar-col" style="height:50%;background:var(--oci-green);opacity:0.6;"></div>
+          <div class="oci-bar-col" style="height:75%;background:var(--oci-green);opacity:0.7;"></div>
+          <div class="oci-bar-col" style="height:62%;background:var(--oci-green);opacity:0.8;"></div>
+          <div class="oci-bar-col" style="height:90%;background:var(--oci-green);opacity:0.9;"></div>
+          <div class="oci-bar-col" style="height:80%;background:var(--oci-green);"></div>
+          <div class="oci-bar-col" style="height:95%;background:var(--oci-green);"></div>
+        </div>
+      </div>
+      <div class="oci-report-card">
+        <div class="oci-report-title">Hiring Effectiveness</div>
+        <div class="oci-report-desc">Time-to-hire and quality of hire</div>
+        <div class="oci-bar-chart">
+          <div class="oci-bar-col" style="height:42%;background:var(--oci-blue);opacity:0.6;"></div>
+          <div class="oci-bar-col" style="height:58%;background:var(--oci-blue);opacity:0.7;"></div>
+          <div class="oci-bar-col" style="height:65%;background:var(--oci-blue);opacity:0.8;"></div>
+          <div class="oci-bar-col" style="height:78%;background:var(--oci-blue);opacity:0.9;"></div>
+          <div class="oci-bar-col" style="height:70%;background:var(--oci-blue);"></div>
+          <div class="oci-bar-col" style="height:85%;background:var(--oci-blue);"></div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:#666;text-transform:uppercase;letter-spacing:0.5px;margin:28px 0 12px;">Key Metrics</div>
+    <div class="oci-metrics-grid">
+      <div class="oci-metrics-item"><div class="oci-metrics-dot" style="background:var(--oci-red);"></div><div class="oci-metrics-text">Employee Productivity: 87%</div></div>
+      <div class="oci-metrics-item"><div class="oci-metrics-dot" style="background:var(--oci-green);"></div><div class="oci-metrics-text">Retention Trends: ↑ 4.2%</div></div>
+      <div class="oci-metrics-item"><div class="oci-metrics-dot" style="background:var(--oci-blue);"></div><div class="oci-metrics-text">Skill Gap Analysis: 312 flagged</div></div>
+    </div>
+  </div>
+</section>
+<hr class="oci-divider"/>
+
+<!-- ORACLE SETTINGS -->
+<section id="oci-settings" class="oci-section" style="background:var(--oci-bg-sec);">
+  <div class="oci-section-inner">
+    <div class="oci-section-label">⚙️ Settings</div>
+    <div class="oci-section-title">System Settings</div>
+    <span class="oci-section-accent"></span>
+    <div class="oci-section-desc">Configure enterprise HR system preferences, roles, and workflows.</div>
+    <div class="oci-settings-grid">
+      <div class="oci-setting-card" onclick="ociOpenSettingsModal('roles')">
+        <div class="oci-setting-icon">👥</div>
+        <div><div class="oci-setting-name">User Roles &amp; Permissions</div><div class="oci-setting-desc">Manage access control and security</div></div>
+      </div>
+      <div class="oci-setting-card" onclick="ociOpenSettingsModal('workflow')">
+        <div class="oci-setting-icon">🔁</div>
+        <div><div class="oci-setting-name">Workflow Configuration</div><div class="oci-setting-desc">Configure HR approval workflows</div></div>
+      </div>
+      <div class="oci-setting-card" onclick="ociOpenSettingsModal('perf')">
+        <div class="oci-setting-icon">📊</div>
+        <div><div class="oci-setting-name">Performance Cycles</div><div class="oci-setting-desc">Define review periods and rating scales</div></div>
+      </div>
+      <div class="oci-setting-card" onclick="ociOpenSettingsModal('analytics')">
+        <div class="oci-setting-icon">🔍</div>
+        <div><div class="oci-setting-name">Analytics Settings</div><div class="oci-setting-desc">Configure dashboards and data sources</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ORACLE CTA SECTION -->
+<section class="oci-cta-section">
+  <div style="max-width:680px;margin:0 auto;">
+    <div class="oci-cta-title">Explore the Platform</div>
+    <span class="oci-cta-accent"></span>
+    <div class="oci-cta-desc">Navigate through modules to manage employees, analyze workforce data, and optimize HR operations across your enterprise.</div>
+    <button class="oci-btn-primary" style="font-size:15px;padding:12px 32px;" onclick="ociNavTo('oci-dashboard')">Go to Dashboard</button>
+  </div>
+</section>
+
+<!-- ORACLE FOOTER -->
+<footer class="oci-footer">
+  <div class="oci-footer-logo">ORACLE</div>
+  <div style="font-size:14px;color:#888;margin-bottom:4px;">HCM Cloud</div>
+  <div class="oci-footer-tagline">Enterprise HCM Platform Simulator</div>
+  <div class="oci-footer-disclaimer">Inspired by Oracle HCM Cloud · Designed for demonstration, learning, and portfolio purposes.</div>
+</footer>
+
+<!-- ORACLE TALENT MODAL -->
+<div class="oci-modal-overlay" id="ociModalOverlay" onclick="ociCloseModal(event)">
+  <div class="oci-modal" id="ociModal">
+    <div class="oci-modal-header">
+      <div class="oci-modal-title-row">
+        <div class="oci-modal-icon" id="ociModalIcon"></div>
+        <div><div class="oci-modal-title" id="ociModalTitle"></div><div class="oci-modal-subtitle" id="ociModalSubtitle"></div></div>
+      </div>
+      <button class="oci-modal-close" onclick="document.getElementById('ociModalOverlay').classList.remove('open');document.body.style.overflow='';">✕</button>
+    </div>
+    <div class="oci-modal-body" id="ociModalBody"></div>
+  </div>
+</div>
+
+<!-- ORACLE SETTINGS MODAL -->
+<div class="oci-modal-overlay" id="ociSettingsOverlay" onclick="ociCloseSettingsModal(event)">
+  <div class="oci-modal" id="ociSettingsModal">
+    <div class="oci-modal-header">
+      <div class="oci-modal-title-row">
+        <div class="oci-modal-icon" id="ociSettingsIcon"></div>
+        <div><div class="oci-modal-title" id="ociSettingsTitle"></div><div class="oci-modal-subtitle" id="ociSettingsSubtitle"></div></div>
+      </div>
+      <button class="oci-modal-close" onclick="document.getElementById('ociSettingsOverlay').classList.remove('open');document.body.style.overflow='';">✕</button>
+    </div>
+    <div class="oci-modal-body" id="ociSettingsBody"></div>
+  </div>
+</div>
+
+</div><!-- end #platform-oracle -->
+
+
+<!-- ══════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════ -->
+<script>
+  /* ── GLOBAL PLATFORM SWITCH ──────────────────────────── */
+  function switchPlatform(p) {
+    document.querySelectorAll('.platform-wrap').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.gps-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('platform-' + p).classList.add('active');
+    document.getElementById('gps-' + p).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ════════════════════════════════════════════════════════
+     SAP SUCCESSFACTORS SCRIPTS
+  ════════════════════════════════════════════════════════ */
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const sideNav      = document.getElementById('sideNav');
+  const navOverlay   = document.getElementById('navOverlay');
+
+  function openNav() {
+    sideNav.classList.add('open'); navOverlay.classList.add('open');
+    hamburgerBtn.classList.add('open');
+    hamburgerBtn.setAttribute('aria-expanded','true');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeNav() {
+    sideNav.classList.remove('open'); navOverlay.classList.remove('open');
+    hamburgerBtn.classList.remove('open');
+    hamburgerBtn.setAttribute('aria-expanded','false');
+    document.body.style.overflow = '';
+  }
+  hamburgerBtn.addEventListener('click', () => {
+    sideNav.classList.contains('open') ? closeNav() : openNav();
+  });
+
+  function navTo(id) {
+    closeNav();
+    if (id === 'sap-top') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function switchPerfTab(el, panelId) {
+    document.querySelectorAll('#platform-sap .tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#platform-sap .tab-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(panelId)?.classList.add('active');
+  }
+
+  window.addEventListener('scroll', () => {
+    const h = document.querySelector('.sap-header');
+    if (h) h.style.boxShadow = window.scrollY > 8 ? '0 2px 8px rgba(0,0,0,0.08)' : 'none';
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeNav(); }
+  });
+
+  function saveEmployee() {
+    const name   = document.getElementById('fName').value.trim();
+    const dept   = document.getElementById('fDept').value.trim();
+    const pos    = document.getElementById('fPos').value.trim();
+    const mgr    = document.getElementById('fMgr').value.trim();
+    const loc    = document.getElementById('fLoc').value.trim();
+    const status = document.getElementById('fStatus').value;
+    const empId  = document.getElementById('fEmpId').value;
+    if (!name || !dept || !pos || !mgr || !loc) {
+      showEmpResult('error','⚠️ Please fill in all required fields before saving.');
+      return;
+    }
+    const now = new Date();
+    const timestamp = now.toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const statusColor = {'Full-Time Active':{bg:'#e6f5ec',color:'#107e3e'},'Part-Time Active':{bg:'#e8f3ff',color:'#0070f2'},'On Leave':{bg:'#fff3e6',color:'#e9730c'},'Terminated':{bg:'#fdecea',color:'#c0392b'},'Contractor':{bg:'#f5f0ff',color:'#7733cc'}}[status]||{bg:'#eee',color:'#555'};
+    const html = `<div style="border:1.5px solid #107e3e;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(16,126,62,0.08);">
+      <div style="background:#107e3e;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:20px;">✅</span>
+        <div><div style="font-size:14px;font-weight:700;">Record Saved Successfully</div><div style="font-size:12px;opacity:0.85;">Last updated: ${timestamp}</div></div>
+      </div>
+      <div style="padding:20px 24px;">
+        <div style="font-size:13px;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:16px;">Updated Employee Profile</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+          ${sapRow('Employee ID',empId,'#f0f0f0','#888')}${sapRow('Full Name',name)}${sapRow('Department',dept)}${sapRow('Position',pos)}${sapRow('Manager',mgr)}${sapRow('Location',loc)}
+          <div style="background:var(--sap-bg-light);border:1px solid var(--sap-border);border-radius:6px;padding:12px;">
+            <div style="font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Employment Status</div>
+            <span style="display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;background:${statusColor.bg};color:${statusColor.color};">${status}</span>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--sap-border);font-size:12px;color:#aaa;">Changes saved to Employee Central · ${timestamp}</div>
+      </div>
+    </div>`;
+    showEmpResult('success', html);
+    setTimeout(()=>{ document.getElementById('empSaveResult').scrollIntoView({behavior:'smooth',block:'nearest'}); },100);
+  }
+  function sapRow(label,value,bg,color){
+    return `<div style="background:${bg||'var(--sap-bg-light)'};border:1px solid var(--sap-border);border-radius:6px;padding:12px;">
+      <div style="font-size:11px;font-weight:600;color:${color||'#888'};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">${label}</div>
+      <div style="font-size:14px;font-weight:600;color:${color||'var(--sap-text)'};">${value}</div>
+    </div>`;
+  }
+  function showEmpResult(type, html) {
+    const el = document.getElementById('empSaveResult');
+    el.style.display = 'block';
+    if (type === 'error') { el.innerHTML = `<div style="background:#fdecea;border:1.5px solid #e74c3c;border-radius:8px;padding:14px 18px;color:#c0392b;font-size:14px;font-weight:500;">${html}</div>`; }
+    else { el.innerHTML = html; }
+  }
+
+  /* SAP Talent Modals */
+  const tmContents = {
+    succession: {
+      icon:'🏆', iconBg:'#e8f3ff', title:'Succession Planning', subtitle:'Talent Management · Key Role Pipeline',
+      body:`<div class="tm-section-head">Overview</div>
+        <div class="tm-stat-row">
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-blue);">12</div><div class="tm-stat-lbl">Key Roles Mapped</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-green);">34</div><div class="tm-stat-lbl">Successors Identified</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-orange);">5</div><div class="tm-stat-lbl">High-Risk Vacancies</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-purple);">89%</div><div class="tm-stat-lbl">Coverage Rate</div></div>
+        </div>
+        <div class="tm-section-head">Key Role Pipeline</div>
+        <table class="tm-table"><thead><tr><th>Role</th><th>Department</th><th>Successors</th><th>Readiness</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Chief HR Officer</strong></td><td>HR Leadership</td><td>3</td><td><span class="tm-pill" style="background:#e6f5ec;color:#107e3e;">Ready Now</span></td><td><span class="tm-pill" style="background:#e6f5ec;color:#107e3e;">Low</span></td></tr>
+          <tr><td><strong>VP Talent Acquisition</strong></td><td>Recruiting</td><td>2</td><td><span class="tm-pill" style="background:#fff3e6;color:#e9730c;">1–2 Years</span></td><td><span class="tm-pill" style="background:#fff3e6;color:#e9730c;">Medium</span></td></tr>
+          <tr><td><strong>Head of L&D</strong></td><td>Learning</td><td>1</td><td><span class="tm-pill" style="background:#fdecea;color:#c0392b;">3+ Years</span></td><td><span class="tm-pill" style="background:#fdecea;color:#c0392b;">High</span></td></tr>
+        </tbody></table>`
+    },
+    career: {
+      icon:'🚀', iconBg:'#e6f5ec', title:'Career Development', subtitle:'Talent Management · Growth & Learning Paths',
+      body:`<div class="tm-section-head">Overview</div>
+        <div class="tm-stat-row">
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-blue);">248</div><div class="tm-stat-lbl">Active Dev Plans</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-green);">91%</div><div class="tm-stat-lbl">Employee Satisfaction</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-orange);">36</div><div class="tm-stat-lbl">Mentor Matches</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-purple);">14</div><div class="tm-stat-lbl">Promotions This Qtr</div></div>
+        </div>
+        <div class="tm-section-head">Progress by Department</div>
+        <div class="tm-progress-row"><span class="tm-progress-label">Human Resources</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:78%;background:var(--sap-blue);"></div></div><span class="tm-progress-pct">78%</span></div>
+        <div class="tm-progress-row"><span class="tm-progress-label">Engineering</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:62%;background:var(--sap-blue);"></div></div><span class="tm-progress-pct">62%</span></div>
+        <div class="tm-progress-row"><span class="tm-progress-label">Sales & Marketing</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:55%;background:var(--sap-blue);"></div></div><span class="tm-progress-pct">55%</span></div>`
+    },
+    pool: {
+      icon:'💎', iconBg:'#fff3e6', title:'Talent Pool Management', subtitle:'Talent Management · Internal Mobility & Pipeline',
+      body:`<div class="tm-section-head">Overview</div>
+        <div class="tm-stat-row">
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-blue);">186</div><div class="tm-stat-lbl">Employees in Pool</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-green);">24</div><div class="tm-stat-lbl">Internal Transfers</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-orange);">17</div><div class="tm-stat-lbl">Open Internal Roles</div></div>
+          <div class="tm-stat"><div class="tm-stat-val" style="color:var(--sap-purple);">68%</div><div class="tm-stat-lbl">Retention Rate</div></div>
+        </div>
+        <div class="tm-section-head">Talent Pool by Category</div>
+        <div class="tm-progress-row"><span class="tm-progress-label">High Potential</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:22%;background:#7733cc;"></div></div><span class="tm-progress-pct">22%</span></div>
+        <div class="tm-progress-row"><span class="tm-progress-label">High Performance</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:38%;background:var(--sap-blue);"></div></div><span class="tm-progress-pct">38%</span></div>
+        <div class="tm-progress-row"><span class="tm-progress-label">Key Contributor</span><div class="tm-progress-bar"><div class="tm-progress-fill" style="width:30%;background:var(--sap-green);"></div></div><span class="tm-progress-pct">30%</span></div>`
+    }
+  };
+  function openTmModal(type) {
+    const c = tmContents[type];
+    document.getElementById('tmModalIcon').textContent = c.icon;
+    document.getElementById('tmModalIcon').style.background = c.iconBg;
+    document.getElementById('tmModalTitle').textContent = c.title;
+    document.getElementById('tmModalSubtitle').textContent = c.subtitle;
+    document.getElementById('tmModalBody').innerHTML = c.body;
+    document.getElementById('tmModalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeTmModal(e) {
+    if (e && e.target !== document.getElementById('tmModalOverlay')) return;
+    document.getElementById('tmModalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  /* ════════════════════════════════════════════════════════
+     ORACLE HCM CLOUD SCRIPTS
+  ════════════════════════════════════════════════════════ */
+  function ociOpenNav() {
+    document.getElementById('ociSideNav').classList.add('open');
+    document.getElementById('ociNavOverlay').classList.add('open');
+    document.getElementById('ociHamburger').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function ociCloseNav() {
+    document.getElementById('ociSideNav').classList.remove('open');
+    document.getElementById('ociNavOverlay').classList.remove('open');
+    document.getElementById('ociHamburger').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function ociNavTo(id) {
+    ociCloseNav();
+    if (id === 'oci-top') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function ociSwitchTab(el, panelId) {
+    document.querySelectorAll('#platform-oracle .oci-tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#platform-oracle .oci-tab-panel').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(panelId)?.classList.add('active');
+  }
+
+  /* Oracle Core HR save */
+  function ociSaveEmployee() {
+    const name   = document.getElementById('ociName').value.trim();
+    const dept   = document.getElementById('ociDept').value.trim();
+    const role   = document.getElementById('ociRole').value.trim();
+    const mgr    = document.getElementById('ociMgr').value.trim();
+    const loc    = document.getElementById('ociLoc').value.trim();
+    const status = document.getElementById('ociStatus').value;
+    if (!name || !dept || !role || !mgr || !loc) {
+      document.getElementById('ociSaveResult').style.display = 'block';
+      document.getElementById('ociSaveResult').innerHTML = '<div style="background:var(--oci-red-light);border:1.5px solid var(--oci-red);border-radius:6px;padding:14px 18px;color:var(--oci-red);font-size:14px;font-weight:500;">⚠️ Please fill in all required fields before saving.</div>';
+      return;
+    }
+    const ts = new Date().toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const statusMap = {'Full-Time Active':{bg:'var(--oci-green-light)',color:'var(--oci-green)'},'Part-Time Active':{bg:'var(--oci-blue-light)',color:'var(--oci-blue)'},'On Leave':{bg:'var(--oci-orange-light)',color:'var(--oci-orange)'},'Terminated':{bg:'#fdecea',color:'#c0392b'},'Contractor':{bg:'#f0eaff',color:'#6b21a8'}}[status]||{bg:'#eee',color:'#555'};
+    document.getElementById('ociSaveResult').style.display = 'block';
+    document.getElementById('ociSaveResult').innerHTML = `
+      <div style="border:1.5px solid var(--oci-green);border-radius:6px;overflow:hidden;background:#fff;">
+        <div style="background:var(--oci-green);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px;">✅</span>
+          <div><div style="font-size:14px;font-weight:700;">Record Saved Successfully</div><div style="font-size:12px;opacity:0.85;">Updated: ${ts}</div></div>
+        </div>
+        <div style="padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+          ${ociRow('Employee ID','OCI-20341','#f0f0f0','#888')}${ociRow('Full Name',name)}${ociRow('Department',dept)}${ociRow('Job Role',role)}${ociRow('Manager',mgr)}${ociRow('Location',loc)}
+          <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:4px;padding:10px;">
+            <div style="font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">Employment Status</div>
+            <span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;background:${statusMap.bg};color:${statusMap.color};">${status}</span>
+          </div>
+        </div>
+      </div>`;
+    setTimeout(()=>{ document.getElementById('ociSaveResult').scrollIntoView({behavior:'smooth',block:'nearest'}); },100);
+  }
+  function ociRow(label,value,bg,color){
+    return `<div style="background:${bg||'#f6f7f9'};border:1px solid var(--oci-border);border-radius:4px;padding:10px;">
+      <div style="font-size:10px;font-weight:700;color:${color||'#888'};text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px;">${label}</div>
+      <div style="font-size:13px;font-weight:600;color:${color||'var(--oci-text)'};">${value}</div>
+    </div>`;
+  }
+
+  /* Oracle Talent Modals */
+  const ociModalData = {
+    careerDev: {
+      icon:'🚀', title:'Career Development', subtitle:'Talent Management · Growth Paths',
+      body:`<div class="oci-modal-section-head">Overview</div>
+        <div class="oci-stat-row">
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-red);">214</div><div class="oci-stat-lbl">Active Dev Plans</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-green);">88%</div><div class="oci-stat-lbl">Satisfaction</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-orange);">29</div><div class="oci-stat-lbl">Mentor Matches</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-blue);">11</div><div class="oci-stat-lbl">Promotions Q1</div></div>
+        </div>
+        <div class="oci-modal-section-head">Development Plans by Department</div>
+        <div class="oci-progress-row"><span class="oci-progress-label">Human Resources</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:80%;"></div></div><span class="oci-progress-pct">80%</span></div>
+        <div class="oci-progress-row"><span class="oci-progress-label">Engineering</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:63%;"></div></div><span class="oci-progress-pct">63%</span></div>
+        <div class="oci-progress-row"><span class="oci-progress-label">Finance</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:71%;"></div></div><span class="oci-progress-pct">71%</span></div>
+        <div class="oci-progress-row"><span class="oci-progress-label">Operations</span><div class="oci-progress-track"><div class="oci-progress-fill-bar" style="width:49%;"></div></div><span class="oci-progress-pct">49%</span></div>
+        <div class="oci-modal-section-head">AI-Powered Recommendations</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:6px;padding:12px;font-size:13px;">🤖 <strong>Skill Gap — Data Analytics:</strong> Recommended for 38 employees targeting senior roles.</div>
+          <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:6px;padding:12px;font-size:13px;">🤝 <strong>Mentorship Match:</strong> Amara Osei matched with CHRO for executive coaching — starts April 2026.</div>
+          <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:6px;padding:12px;font-size:13px;">📈 <strong>Promotion Ready:</strong> 6 employees flagged as ready based on performance and goal scores.</div>
+        </div>`
+    },
+    succession: {
+      icon:'🏆', title:'Succession Planning', subtitle:'Talent Management · Key Role Pipeline',
+      body:`<div class="oci-modal-section-head">Overview</div>
+        <div class="oci-stat-row">
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-red);">10</div><div class="oci-stat-lbl">Key Roles</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-green);">28</div><div class="oci-stat-lbl">Successors</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-orange);">3</div><div class="oci-stat-lbl">High-Risk</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-blue);">91%</div><div class="oci-stat-lbl">Coverage</div></div>
+        </div>
+        <div class="oci-modal-section-head">Key Role Pipeline</div>
+        <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--oci-border);border-radius:6px;overflow:hidden;">
+          <thead><tr style="background:#f6f7f9;"><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Role</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Dept</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Readiness</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Risk</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:10px 14px;font-size:13px;"><strong>Chief HR Officer</strong></td><td style="padding:10px 14px;font-size:13px;">HR</td><td style="padding:10px 14px;"><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Ready Now</span></td><td style="padding:10px 14px;"><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Low</span></td></tr>
+            <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;"><strong>VP Talent Acquisition</strong></td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">Recruiting</td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">1–2 Years</span></td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">Medium</span></td></tr>
+            <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;"><strong>Analytics Director</strong></td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">People Analytics</td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-red-light);color:var(--oci-red);">3+ Years</span></td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-red-light);color:var(--oci-red);">High</span></td></tr>
+          </tbody>
+        </table>`
+    },
+    talentReview: {
+      icon:'💎', title:'Talent Review', subtitle:'Talent Management · 9-Box Calibration',
+      body:`<div class="oci-modal-section-head">Overview</div>
+        <div class="oci-stat-row">
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-red);">3,120</div><div class="oci-stat-lbl">Employees Reviewed</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-green);">18%</div><div class="oci-stat-lbl">High Potential</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-orange);">29%</div><div class="oci-stat-lbl">Core Performers</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-blue);">53%</div><div class="oci-stat-lbl">Solid Contributors</div></div>
+        </div>
+        <div class="oci-modal-section-head">9-Box Talent Distribution</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border:1px solid var(--oci-border);border-radius:6px;overflow:hidden;">
+          ${['High Potential / High Perf','High Potential / Med Perf','High Potential / Low Perf','Med Potential / High Perf','Core Performer','Med Potential / Low Perf','Low Potential / High Perf','Low Potential / Med Perf','Low Potential / Low Perf'].map((t,i)=>`<div style="background:${i===0?'var(--oci-green-light)':i===4?'var(--oci-blue-light)':i===8?'var(--oci-red-light)':'#f6f7f9'};border:1px solid var(--oci-border);padding:10px;font-size:11px;font-weight:600;color:var(--oci-text);text-align:center;">${t}</div>`).join('')}
+        </div>`
+    },
+    mobility: {
+      icon:'🔄', title:'Internal Mobility', subtitle:'Talent Management · Internal Job Marketplace',
+      body:`<div class="oci-modal-section-head">Overview</div>
+        <div class="oci-stat-row">
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-red);">17</div><div class="oci-stat-lbl">Open Internal Roles</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-green);">22</div><div class="oci-stat-lbl">Transfers YTD</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-orange);">142</div><div class="oci-stat-lbl">Internal Applicants</div></div>
+          <div class="oci-stat"><div class="oci-stat-val" style="color:var(--oci-blue);">71%</div><div class="oci-stat-lbl">Fill Rate Internal</div></div>
+        </div>
+        <div class="oci-modal-section-head">Open Internal Positions</div>
+        <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--oci-border);border-radius:6px;overflow:hidden;">
+          <thead><tr style="background:#f6f7f9;"><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Position</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Dept</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Applicants</th><th style="padding:10px 14px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Status</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:10px 14px;font-size:13px;"><strong>Sr. HR Business Partner</strong></td><td style="padding:10px 14px;font-size:13px;">HR</td><td style="padding:10px 14px;font-size:13px;">9</td><td style="padding:10px 14px;"><span class="oci-status-pill" style="background:var(--oci-blue-light);color:var(--oci-blue);">Open</span></td></tr>
+            <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;"><strong>Workforce Analytics Lead</strong></td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">People Analytics</td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">14</td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-orange-light);color:var(--oci-orange);">Screening</span></td></tr>
+            <tr><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;"><strong>L&D Program Manager</strong></td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">Learning</td><td style="padding:10px 14px;font-size:13px;border-top:1px solid #f0f0f0;">6</td><td style="padding:10px 14px;border-top:1px solid #f0f0f0;"><span class="oci-status-pill" style="background:var(--oci-green-light);color:var(--oci-green);">Interviewing</span></td></tr>
+          </tbody>
+        </table>`
+    }
+  };
+
+  function ociOpenModal(type) {
+    const c = ociModalData[type];
+    document.getElementById('ociModalIcon').textContent = c.icon;
+    document.getElementById('ociModalTitle').textContent = c.title;
+    document.getElementById('ociModalSubtitle').textContent = c.subtitle;
+    document.getElementById('ociModalBody').innerHTML = c.body;
+    document.getElementById('ociModalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function ociCloseModal(e) {
+    if (e && e.target !== document.getElementById('ociModalOverlay')) return;
+    document.getElementById('ociModalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  /* Oracle Settings Modals */
+  const ociSettingsData = {
+    roles: {
+      icon:'👥', title:'User Roles & Permissions', subtitle:'System Settings · Oracle HCM Cloud',
+      body:`<div class="oci-modal-section-head">Role Management</div>
+        <table style="width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--oci-border);border-radius:6px;overflow:hidden;">
+          <thead><tr style="background:#f6f7f9;"><th style="padding:10px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);text-align:left;">Role</th><th style="padding:10px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);">View</th><th style="padding:10px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);">Create</th><th style="padding:10px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);">Edit</th><th style="padding:10px;font-size:11px;font-weight:700;text-transform:uppercase;color:#666;border-bottom:1px solid var(--oci-border);">Delete</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:10px;font-size:13px;font-weight:600;">System Administrator</td><td style="padding:10px;text-align:center;"><input type="checkbox" checked disabled style="accent-color:var(--oci-red);"></td><td style="padding:10px;text-align:center;"><input type="checkbox" checked disabled style="accent-color:var(--oci-red);"></td><td style="padding:10px;text-align:center;"><input type="checkbox" checked disabled style="accent-color:var(--oci-red);"></td><td style="padding:10px;text-align:center;"><input type="checkbox" checked disabled style="accent-color:var(--oci-red);"></td></tr>
+            <tr><td style="padding:10px;font-size:13px;border-top:1px solid #f0f0f0;">HR Manager</td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" style="accent-color:var(--oci-red);cursor:pointer;"></td></tr>
+            <tr><td style="padding:10px;font-size:13px;border-top:1px solid #f0f0f0;">Recruiter</td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" style="accent-color:var(--oci-red);cursor:pointer;"></td></tr>
+            <tr><td style="padding:10px;font-size:13px;border-top:1px solid #f0f0f0;">Employee (Self-Service)</td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" checked style="accent-color:var(--oci-red);cursor:pointer;"></td><td style="padding:10px;text-align:center;border-top:1px solid #f0f0f0;"><input type="checkbox" style="accent-color:var(--oci-red);cursor:pointer;"></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:16px;display:flex;gap:10px;"><button class="oci-cfg-btn oci-cfg-btn-primary" onclick="ociSettingsSaved('Role permissions')">Save Changes</button></div>
+        <div id="ociSettingsSaveMsg" style="display:none;margin-top:10px;"></div>`
+    },
+    workflow: {
+      icon:'🔁', title:'Workflow Configuration', subtitle:'System Settings · Approval Workflows',
+      body:`<div class="oci-modal-section-head">Active Workflows</div>
+        ${['Leave Request Approval','Recruitment Approval Flow','Performance Review Sign-Off','Onboarding Workflow'].map((w,i)=>`
+        <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:6px;padding:14px 16px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:14px;font-weight:600;color:var(--oci-text);">${w}</span>
+            <label class="oci-toggle"><input type="checkbox" ${i<3?'checked':''}><span class="oci-toggle-slider"></span></label>
+          </div>
+          <div style="font-size:12px;color:#888;">🔁 Steps: ${i+2} · 👥 Approvers: ${i+1} · ⏱ SLA: ${(i+1)*24}h</div>
+        </div>`).join('')}
+        <div style="margin-top:12px;"><button class="oci-cfg-btn oci-cfg-btn-primary" onclick="ociSettingsSaved('Workflow settings')">Save Settings</button></div>
+        <div id="ociSettingsSaveMsg" style="display:none;margin-top:10px;"></div>`
+    },
+    perf: {
+      icon:'📊', title:'Performance Cycles', subtitle:'System Settings · Review Periods',
+      body:`<div class="oci-modal-section-head">Performance Review Cycles</div>
+        ${[{name:'Q1 2026 Mid-Year Review',dates:'Jan – Jun 2026',status:'Active',sc:'var(--oci-green-light)',cc:'var(--oci-green)'},{name:'Annual Performance Review 2026',dates:'Jan – Dec 2026',status:'Planned',sc:'var(--oci-blue-light)',cc:'var(--oci-blue)'},{name:'Q3 Pulse Review',dates:'Jul – Sep 2026',status:'Draft',sc:'var(--oci-orange-light)',cc:'var(--oci-orange)'}].map(c=>`
+        <div style="background:#f6f7f9;border:1px solid var(--oci-border);border-radius:6px;padding:14px 16px;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <span style="font-size:14px;font-weight:600;color:var(--oci-text);">${c.name}</span>
+            <span style="background:${c.sc};color:${c.cc};font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;">${c.status}</span>
+          </div>
+          <div style="font-size:12px;color:#888;">📅 ${c.dates} · 📋 Form: Standard Oracle · ⭐ Scale: 5-point</div>
+        </div>`).join('')}
+        <div style="margin-top:12px;"><button class="oci-cfg-btn oci-cfg-btn-primary" onclick="ociSettingsSaved('Performance cycle settings')">Save Settings</button></div>
+        <div id="ociSettingsSaveMsg" style="display:none;margin-top:10px;"></div>`
+    },
+    analytics: {
+      icon:'🔍', title:'Analytics Settings', subtitle:'System Settings · Data & Dashboards',
+      body:`<div class="oci-modal-section-head">Analytics Configuration</div>
+        <div class="oci-cfg-row"><div><div class="oci-cfg-label">Data Refresh Frequency</div><div class="oci-cfg-sublabel">How often dashboards are updated</div></div><select class="oci-cfg-select"><option>Real-time</option><option selected>Every 4 hours</option><option>Daily</option></select></div>
+        <div class="oci-cfg-row"><div><div class="oci-cfg-label">AI Insights</div><div class="oci-cfg-sublabel">Enable AI-powered recommendations</div></div><label class="oci-toggle"><input type="checkbox" checked><span class="oci-toggle-slider"></span></label></div>
+        <div class="oci-cfg-row"><div><div class="oci-cfg-label">Predictive Attrition Alerts</div><div class="oci-cfg-sublabel">Alert when flight risk is detected</div></div><label class="oci-toggle"><input type="checkbox" checked><span class="oci-toggle-slider"></span></label></div>
+        <div class="oci-cfg-row"><div><div class="oci-cfg-label">Export Format</div><div class="oci-cfg-sublabel">Default report export format</div></div><select class="oci-cfg-select"><option selected>Excel (.xlsx)</option><option>CSV</option><option>PDF</option></select></div>
+        <div class="oci-cfg-row"><div><div class="oci-cfg-label">Benchmark Comparisons</div><div class="oci-cfg-sublabel">Industry benchmarking in reports</div></div><label class="oci-toggle"><input type="checkbox"><span class="oci-toggle-slider"></span></label></div>
+        <div style="margin-top:16px;"><button class="oci-cfg-btn oci-cfg-btn-primary" onclick="ociSettingsSaved('Analytics settings')">Save Settings</button></div>
+        <div id="ociSettingsSaveMsg" style="display:none;margin-top:10px;"></div>`
+    }
+  };
+
+  function ociOpenSettingsModal(type) {
+    const c = ociSettingsData[type];
+    document.getElementById('ociSettingsIcon').textContent = c.icon;
+    document.getElementById('ociSettingsTitle').textContent = c.title;
+    document.getElementById('ociSettingsSubtitle').textContent = c.subtitle;
+    document.getElementById('ociSettingsBody').innerHTML = c.body;
+    document.getElementById('ociSettingsOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function ociCloseSettingsModal(e) {
+    if (e && e.target !== document.getElementById('ociSettingsOverlay')) return;
+    document.getElementById('ociSettingsOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function ociSettingsSaved(label) {
+    const el = document.getElementById('ociSettingsSaveMsg');
+    if (!el) return;
+    el.style.display = 'block';
+    el.innerHTML = `<div style="background:var(--oci-green-light);border:1px solid var(--oci-green);border-radius:4px;padding:10px 14px;font-size:13px;color:var(--oci-green);font-weight:600;">✓ ${label} saved at ${new Date().toLocaleTimeString()}</div>`;
+    setTimeout(()=>{ el.style.display='none'; }, 4000);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      ociCloseNav();
+      document.getElementById('ociModalOverlay').classList.remove('open');
+      document.getElementById('ociSettingsOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+</script>
+</body>
+</html>
